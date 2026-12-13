@@ -14,15 +14,25 @@ let chain = Promise.resolve();
 function enqueue(fn) {
   chain = chain.then(fn).catch((error) => {
     console.error(error);
-    $("status").textContent = "Audio unavailable";
-    show("Audio", "Couldn’t complete that action", error.message);
+    $("status").textContent = "";
+    show("Couldn’t complete that action", error.message);
   });
   return chain;
 }
-function show(label, title, body, offer = false) {
-  $("eyebrow").textContent = label;
+function show(title, body, offer = false) {
   $("heading").textContent = title;
-  $("detail").textContent = body;
+  $("detail").replaceChildren(
+    ...body.split("\n\n").map((t) => {
+      const p = document.createElement("p");
+      p.textContent = t;
+      return p;
+    }),
+  );
+  if (offer) {
+    $("copy").textContent = "Copy link";
+    $("notice").textContent =
+      "Partner link. Opens Universal Audio’s cart with Spark Monthly selected.";
+  }
   $("offer").hidden = !offer;
   $("info").showModal();
 }
@@ -43,9 +53,7 @@ function canvas(id) {
 }
 function curve() {
   const { c, w, h } = canvas("curve");
-  c.fillStyle = "#ffffff18";
-  for (let x = 0; x < w; x += 12)
-    for (let y = 0; y < h; y += 12) c.fillRect(x, y, 1, 1);
+  if (selected === 5) return;
   const db = response(
     context,
     profiles[selected][2],
@@ -54,9 +62,9 @@ function curve() {
   const g = c.createLinearGradient(0, 0, w, 0);
   for (const [stop, color] of [
     [0, "transparent"],
-    [0.18, "#ff653baa"],
-    [0.5, "#ff653b33"],
-    [0.82, "#ff653baa"],
+    [0.18, "#ff805533"],
+    [0.5, "#ff80550a"],
+    [0.82, "#ff805533"],
     [1, "transparent"],
   ])
     g.addColorStop(stop, color);
@@ -73,6 +81,7 @@ profiles.forEach(([name, sprite], i) => {
     btn.setAttribute("aria-label", name);
     if (btn === dot) btn.onclick = () => choose(i);
   }
+  dot.textContent = ["Phone", "AirPods", "Car", "Club", "Laptop", "Studio"][i];
   pic.className = "portrait";
   pic.style.backgroundPosition =
     (sprite % 3) * 50 + "% " + Math.floor(sprite / 3) * 100 + "%";
@@ -80,31 +89,30 @@ profiles.forEach(([name, sprite], i) => {
   if (i === 5) $("dots").prepend(dot);
   else $("dots").append(dot);
 });
-function choose(i) {
+function choose(i, apply = true) {
   const previous = selected;
   selected = (i + 6) % 6;
   if (previous !== selected) renderGuide();
   if (selected !== 5) last = selected;
   $("device").textContent = profiles[selected][0];
-  $("count").textContent =
-    "0" +
-    (((selected + 1) % 6) + 1) +
-    " / 06   ·   " +
-    (selected === 5 ? "BYPASS" : "DEVICE EQ");
-  $("flat").textContent =
-    selected === 5 ? "⇄  " + profiles[last][0] : "⇄  Studio A/B";
+  $("flat").querySelector("span").textContent =
+    selected === 5
+      ? "Compare with " + ["phone", "AirPods", "car", "club", "laptop"][last]
+      : "Hear Studio";
+  $("flat").title =
+    "Switch to " + profiles[selected === 5 ? last : 5][0] + " (B)";
   Array.from($("deck").children).forEach((el, j) => {
     let d = ((j - selected + 9) % 6) - 3;
-    const visible = Math.abs(d) <= 1;
+    const visible = d === 0;
     el.style.cssText =
       "background-position:" +
       el.style.backgroundPosition +
       ";--offset:" +
-      d * $("deck").clientWidth * 0.36 +
+      d * $("deck").clientWidth * 0.49 +
       "px;--scale:" +
-      (d ? 0.52 : 0.85) +
+      (d ? 0.75 : 0.94) +
       ";--opacity:" +
-      (visible ? (d ? 0.46 : 1) : 0) +
+      (visible ? 1 : 0) +
       ";--gray:" +
       (d ? 0.45 : 0) +
       ";z-index:" +
@@ -120,7 +128,7 @@ function choose(i) {
   });
   curve();
   const wanted = selected;
-  if (ready)
+  if (ready && apply)
     enqueue(async () => {
       if (wanted === selected) await audition(wanted);
     });
@@ -128,16 +136,14 @@ function choose(i) {
 $("next").onclick = () => choose(selected + 1);
 $("prev").onclick = () => choose(selected - 1);
 $("flat").onclick = () => choose(selected === 5 ? last : 5);
-let down, pressed;
+let down;
 $("deck").onpointerdown = (e) => {
-  pressed = Array.from($("deck").children).indexOf(e.target);
   down = e.clientX;
   $("deck").setPointerCapture(e.pointerId);
 };
 $("deck").onpointerup = (e) => {
   const dx = e.clientX - down;
   if (Math.abs(dx) > 30) choose(selected - Math.sign(dx));
-  else if (pressed >= 0 && pressed !== selected) choose(pressed);
 };
 
 function renderGuide() {
@@ -156,32 +162,37 @@ function renderGuide() {
     $("checks").append(b);
   });
   const [, question, prompt, condition, tool, action, limit] = rows[current];
-  $("caption").textContent = profiles[selected][0] + "  /  LISTEN FOR";
+
   $("issue").textContent = question;
-  $("observation").textContent = prompt;
+  const monoFile =
+    $("mono").disabled &&
+    (question.includes("mono") ||
+      prompt.includes("Mono") ||
+      (tool === "API 2500" && selected === 1));
+  $("observation").textContent = monoFile
+    ? "This file is already mono. Open the original stereo mix to compare the two versions."
+    : prompt;
+  $("solution").hidden = monoFile;
   $("condition").textContent = condition;
-  $("tool").textContent = tool;
+  $("tool").textContent = tool || "";
   $("manual").onclick = async () => {
     try {
       await openOffer(luna, manuals[tool]);
     } catch {
-      show("UA MANUAL", tool, manuals[tool]);
+      show(tool, manuals[tool]);
     }
   };
-  $("action").textContent = action;
-  $("limit").textContent = limit;
-  expand(false);
-}
-function expand(open) {
-  $("solution").hidden = !open;
-  $("spark").setAttribute("aria-expanded", open);
-  $("spark").textContent = open ? "Close advice ↑" : "✦  Spark approach";
-  if (open) {
-    $("explore").hidden = !!sparkCheck().licensed;
-    $("solution").scrollIntoView({ block: "nearest" });
+  $("action").replaceChildren();
+  if (tool) {
+    const strong = document.createElement("strong");
+    strong.textContent = tool + ". ";
+    $("action").append(strong);
   }
+  $("action").append(action);
+  $("limit").textContent = limit;
+  $("resources").hidden = !tool;
+  $("explore").hidden = !tool || !!(luna && sparkCheck().licensed);
 }
-$("spark").onclick = () => expand($("solution").hidden);
 function timeline() {
   const width = $("wave").clientWidth;
   $("ruler").replaceChildren();
@@ -256,10 +267,10 @@ setInterval(() => {
   if (!ready) return;
   const t = session.transport,
     playing = t.playing.value;
-  $("play").textContent = playing ? "Ⅱ" : "▶";
+  $("play").classList.toggle("playing", playing);
   $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
   if (playing) position = ((t.location.value?.tick || 0) % ticks) / ticks;
-  $("clock").textContent = time(position * duration) + " / " + time(duration);
+  $("elapsed").textContent = time(position * duration);
   wave();
 }, 50);
 async function seek(p, play) {
@@ -296,10 +307,11 @@ $("mono").onclick = () => {
       await setMono(!mono);
       mono = !mono;
       $("mono").setAttribute("aria-pressed", mono);
+      $("mono").querySelector("span").textContent = mono ? "Mono on" : "Mono";
     });
 };
 window.onresize = () => {
-  choose(selected);
+  choose(selected, false);
   if (ready) timeline();
 };
 window.onkeydown = (e) => {
@@ -347,22 +359,27 @@ async function load(file) {
   cue = null;
   topics.fill(0);
   last = 0;
-  choose(5);
-  renderGuide();
   duration = buffer.duration;
   position = 0;
   mono = false;
   $("mono").disabled = buffer.numberOfChannels === 1;
   $("mono").setAttribute("aria-pressed", false);
-  $("track").textContent = file.name;
-  $("source").textContent =
-    buffer.numberOfChannels === 1 ? "MONO SOURCE" : "STEREO BOUNCE";
-  $("status").textContent = eq.prefix ? "LUNA Channel" : "Qi EQ";
+  $("track").textContent = file.name.replace(/\.[^.]+$/, "") || file.name;
+  $("track").title = file.name;
+  $("length").textContent = time(duration);
+  $("elapsed").textContent = "0:00";
+  $("mono").querySelector("span").textContent =
+    buffer.numberOfChannels === 1 ? "Mono file" : "Mono";
+  $("status").textContent = "";
+  $("welcome").hidden = true;
+  document.querySelector(".panel").hidden = false;
   $("upload").hidden = true;
   $("listening").hidden = false;
   $("importer").hidden = false;
-  ready = true;
+  choose(5, false);
+  renderGuide();
   timeline();
+  ready = true;
   $("play").disabled = false;
   await audition(selected);
 }
@@ -377,7 +394,8 @@ function importFile(file) {
       await load(file);
     } finally {
       $("upload").disabled = false;
-      prompt.textContent = "Drop your mix here";
+      prompt.textContent = "Choose a mix";
+      $("status").textContent = "";
     }
   });
 }
@@ -385,22 +403,27 @@ $("file").onchange = (e) => {
   importFile(e.target.files[0]);
   e.target.value = "";
 };
-window.ondragover = (e) => e.preventDefault();
+window.ondragover = (e) => {
+  e.preventDefault();
+  document.body.classList.add("drag");
+};
+window.ondragleave = (e) => {
+  if (!e.relatedTarget) document.body.classList.remove("drag");
+};
 window.ondrop = (e) => {
   e.preventDefault();
+  document.body.classList.remove("drag");
   importFile(e.dataTransfer.files[0]);
 };
 $("help").onclick = () =>
   show(
-    "ANYWHERE  /  01",
     "Listen across devices",
-    "Start in Studio with the profile EQ bypassed. Choose a passage, press Set cue and click the gold time to replay it on any system. Use the arrows or swipe to change systems. B compares with Studio. The waveform arrow keys seek five seconds.\n\nChoose a listening question. Open Spark approach if you hear the issue. Compare with a familiar reference at matched loudness, especially when switching profiles. These are listening prompts, not automated diagnoses.\n\nMono sends (L + R) / 2 to both channels. It stays on across profiles, including Studio. Compare at similar loudness. This is separate from the device EQ.\n\nAudio stays in the local Anywhere session. Use the original file for mastering. The preview uses 44.1 kHz, 16-bit listening copies with headroom.",
+    "Open a mix and press Space to play. Studio plays the original balance. Select a device or use the arrow keys to hear an approximation of its tone. Press B to compare with Studio.\n\nClick the waveform to find a passage. Set cue saves the current time. Click the gold timestamp to replay it on any device. Mono combines the two channels and stays on until you switch it off.\n\nChoose a topic and listen for the difference described. If you hear it, try the suggestion in your DAW on a copy with headroom. Match loudness, link stereo controls and check true peaks before exporting.\n\nYour audio stays in the local Anywhere session. The preview uses 44.1 kHz, 16-bit copies. No Spark plug-in is applied here.",
   );
 $("basis").onclick = () => {
   const points = [63, 125, 250, 1000, 4000, 8000];
   const db = response(context, profiles[selected][2], points);
   show(
-    "PROFILE REFERENCE",
     profiles[selected][0],
     references[selected] +
       "\n\nEQ relative to bypass, before output trim\n" +
@@ -415,10 +438,9 @@ $("basis").onclick = () => {
 };
 $("explore").onclick = () =>
   show(
-    "UAD SPARK",
-    "Explore Spark",
-    $("tool").textContent +
-      " is the suggested tool for this check. Verify the plug-in and plan in your UA account before subscribing. The link opens the UA cart.",
+    $("tool").textContent,
+    "You can use this plug-in in your DAW with a Spark subscription. Review the monthly price and terms in the UA cart before subscribing.",
+
     true,
   );
 $("cart").onclick = async () => {

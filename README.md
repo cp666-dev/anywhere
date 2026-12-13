@@ -8,9 +8,9 @@ Audition a stereo mix through five listening profiles in LUNA or desktop Chrome.
 
 Load a mono or stereo bounce. Every import starts with the Studio EQ bypassed. Press Space to play, swipe or use arrow keys to switch systems and press B to compare with Studio. Set cue captures a time. Click the gold timestamp to hear that point again on any system. The waveform uses elapsed time and the focused waveform’s arrow keys seek five seconds.
 
-Each system has four listening prompts. Choose a topic and open Spark approach for a conditional experiment, a reason to back out and a link to the UA manual. Audition any processing separately on a copy of the original bounce in your DAW.
+Each system has four listening prompts. Select a topic to see the question, what to try and when to stop. Where a plug-in could help, the guide includes its UA manual. If the hook cancels in mono, the phone guide explains how to revisit the mix instead. Audition any processing separately on a copy of the original bounce in your DAW.
 
-Anywhere opens its own LUNA session. Save your project before switching. It replaces its two listening tracks when a new mix loads. Keep this session dedicated to Anywhere. Audio is decoded locally and copied into the engine session. Source media can remain in session storage. Long files need memory for offline rendering and two PCM copies.
+Anywhere opens its own LUNA session. Save your project before switching. It replaces its two listening tracks when a new mix loads. Keep this session dedicated to Anywhere. Audio is decoded locally and copied into the engine session. Source media can remain in session storage. Long files need memory for decoding and two PCM copies.
 
 ## Signal path
 

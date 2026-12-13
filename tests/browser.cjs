@@ -19,8 +19,10 @@ const assert = require("node:assert/strict");
       await p.evaluate(() =>
         lessons
           .flat()
-          .every((row) =>
-            manuals[row[4]]?.startsWith("https://help.uaudio.com/"),
+          .every(
+            (row) =>
+              !row[4] ||
+              manuals[row[4]]?.startsWith("https://help.uaudio.com/"),
           ),
       ),
       true,
@@ -65,7 +67,7 @@ const assert = require("node:assert/strict");
     await p.click("#upload");
     await (await picker).setFiles(file);
     await settle();
-    assert.equal(await p.innerText("#track"), file.name);
+    assert.equal(await p.getAttribute("#track", "title"), file.name);
     assert.equal(await p.innerText("#device"), "Studio");
     assert.equal(await p.locator("#bpm").count(), 0);
     assert.equal(
@@ -94,10 +96,19 @@ const assert = require("node:assert/strict");
       for (let j = 0; j < 4; j++) {
         await p.locator("#checks button").nth(j).click();
         assert.ok((await p.innerText("#issue")).length > 10);
-        await p.click("#spark");
+
         assert.ok((await p.innerText("#action")).length > 50);
         assert.ok(await p.isVisible("#solution"));
-        await p.click("#spark");
+        if (i === 0 && j === 3) {
+          assert.equal(await p.isVisible("#explore"), false);
+          assert.equal(await p.isVisible("#manual"), false);
+          assert.doesNotMatch(
+            await p.innerText("#listening"),
+            /club|capitol|spark/i,
+          );
+          await p.waitForTimeout(500);
+          await p.screenshot({ path: "/tmp/phoneaw.png", fullPage: true });
+        }
       }
     }
     await p.evaluate(() => seek(0.3, false));
@@ -146,9 +157,10 @@ const assert = require("node:assert/strict");
       await p.evaluate(() => session.transport.playStart.value / ticks),
       0.5,
     );
-    await p.click("#spark");
+
     await p.click("#explore");
     assert.equal(await p.isVisible("#cart"), true);
+    await p.screenshot({ path: "/tmp/offeraw.png" });
     await p.click("#close");
     await p.setInputFiles("#file", file);
     await settle();
@@ -157,6 +169,22 @@ const assert = require("node:assert/strict");
     assert.equal(await p.innerText("#device"), "Studio");
     assert.equal(await p.getAttribute("#mono", "aria-pressed"), "false");
     assert.equal(await p.isVisible("#pin"), false);
+    await p.evaluate(
+      () =>
+        (document.querySelector("#track").textContent = "Long filename ".repeat(
+          35,
+        )),
+    );
+    for (const width of [1920, 1366, 1024, 768, 390, 320]) {
+      await p.setViewportSize({ width, height: width === 1920 ? 1080 : 800 });
+      await p.waitForTimeout(width === 1920 ? 550 : 130);
+      const sizes = await p.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.querySelector(".panel").clientWidth,
+      ]);
+      assert.deepEqual(sizes, [width, width]);
+      if (width === 1920) await p.screenshot({ path: "/tmp/awwide.png" });
+    }
     await p.setViewportSize({ width: 390, height: 844 });
     await p.waitForTimeout(550);
     assert.equal(
