@@ -6,7 +6,7 @@ Audition a stereo mix through five listening profiles in LUNA or desktop Chrome.
 
 ## Listening
 
-Choose your own mix or drop it into the window. Playback controls appear after import. Press Space to play, swipe or use the arrow keys to change devices, and press B to compare with Studio. Click the orange warning to jump to the most vulnerable bar on the phone. Toggle Harmonics to audition a parallel saturation layer.
+Choose your own mix or drop it into the window. Playback controls appear after import. Press Space to play, swipe or use the arrow keys to change devices, and press B to compare with Studio. Choose a listening check and click its gold bar and time marker to hear the passage through the indicated profile. Toggle Harmonics to audition a parallel saturation layer.
 
 Use a mono or stereo file. WAV is recommended. Set the BPM in the transport. The grid assumes constant tempo, 4/4 and a bar-one start.
 
@@ -14,11 +14,11 @@ Anywhere opens its own LUNA session. Save your project before switching. It repl
 
 ## Signal path
 
-Six bell bands on the master use Qi EQ or the Equalizer module in LUNA Channel where standalone Qi is absent. Studio bypasses the insert. Output trim gives boosted profiles headroom. These are illustrative tonal references, without measured speaker responses, acoustic modelling or calibrated loudness matching.
+Up to six bell filters on the master use Qi EQ or the Equalizer module in LUNA Channel. Studio bypasses the insert. See [listening profiles and analysis](PROFILES.md) for references, gain choices, selection thresholds and limitations.
 
-The Web Audio analysis compares the original mono sum with the phone curve in a nominal 35–330 Hz band. It ranks bars with at least 12 dB loss and meaningful energy below 115 Hz. The warning estimates bass energy loss, which can include kick drums. The preview adds harmonics derived from a low-passed signal and leaves the original file alone.
+Available checks cover bass audibility, low-end balance and short-term dynamics. The optional Harmonics preview adds a filtered saturation layer and leaves the original file alone.
 
-The desktop catalog check follows Vocal Doctor. Licensed plug-ins suppress the offer and a licensed Neve 1073 gets specific guidance. These signals cannot establish subscription status. Web users with a warning can open the Golden Ears Impact cart link with subId1=com.cp.anywhere. The preview uses built-in processing and does not require Spark.
+The desktop catalog check follows Vocal Doctor. Detected licences for supported plug-ins suppress the offer. These signals cannot establish subscription status. Web users with an available check can open the Golden Ears Impact cart link with subId1=com.cp.anywhere. The preview uses built-in processing and does not require Spark.
 
 ## Build
 

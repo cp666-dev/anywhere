@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
-let peaks = [];
+let peaks = [],
+  peakScale = 1;
 let selected = 0,
   last = 0,
   bins = [],
@@ -62,7 +63,7 @@ function curve() {
     g.addColorStop(stop, color);
   c.strokeStyle = g;
   c.beginPath();
-  db.forEach((v, i) => c.lineTo((w * i) / 400, h * (0.36 - v / 65)));
+  db.forEach((v, i) => c.lineTo((w * i) / 400, h * (0.36 - v / 24)));
   c.stroke();
 }
 profiles.forEach(([name, sprite], i) => {
@@ -71,7 +72,7 @@ profiles.forEach(([name, sprite], i) => {
   for (const btn of [pic, dot]) {
     btn.title = name;
     btn.setAttribute("aria-label", name);
-    btn.onclick = () => choose(i);
+    if (btn === dot) btn.onclick = () => choose(i);
   }
   pic.className = "portrait";
   pic.style.backgroundPosition =
@@ -122,39 +123,118 @@ function choose(i) {
 $("next").onclick = () => choose(selected + 1);
 $("prev").onclick = () => choose(selected - 1);
 $("flat").onclick = () => choose(selected === 5 ? last : 5);
-let down;
+let down, pressed;
 $("deck").onpointerdown = (e) => {
+  pressed = Array.from($("deck").children).indexOf(e.target);
   down = e.clientX;
   $("deck").setPointerCapture(e.pointerId);
 };
 $("deck").onpointerup = (e) => {
   const dx = e.clientX - down;
   if (Math.abs(dx) > 30) choose(selected - Math.sign(dx));
-  else {
-    const x =
-      (e.clientX - $("deck").getBoundingClientRect().left) /
-      $("deck").clientWidth;
-    if (x < 0.31 || x > 0.69) choose(selected + (x > 0.5 ? 1 : -1));
-  }
+  else if (pressed >= 0 && pressed !== selected) choose(pressed);
 };
+let mode = 0,
+  groups = [];
+const guides = [
+  {
+    name: "Bass audibility",
+    device: 0,
+    title: "Can you follow the bass line?",
+    metric: (b) =>
+      "Modelled change in 35–330 Hz energy with phone EQ · −" +
+      b.loss.toFixed(1) +
+      " dB. Compare note definition with Studio.",
+    tool: "Neve 1073",
+    advice:
+      "First check whether the kick masks the bass. Try a small level ride or shorten the overlap. If pitch is still hard to follow, audition Harmonics. For a similar approach, drive a parallel bass track gently through the 1073 and match output level.",
+  },
+  {
+    name: "Low-end balance",
+    device: 3,
+    title: "Do the kick and bass stay distinct?",
+    metric: (b) =>
+      "Highest 35–115 Hz RMS among bars with substantial bass. Compare the club profile with Studio at the same listening level.",
+    tool: "Pultec EQP-1A",
+    advice:
+      "Check bass sustain against the next kick. If both compete, shorten one part first. For persistent weight, try a small attenuation at 60 or 100 Hz on the competing track with the Pultec. Bypass it to check that the groove still has weight.",
+  },
+  {
+    name: "Dynamics",
+    device: 5,
+    title: "Does the attack sit in the mix?",
+    metric: (b) =>
+      "The loudest 20 ms window is " +
+      b.contrast.toFixed(1) +
+      " dB above this bar’s RMS. Listen for an intentional accent or a distracting jump.",
+    tool: "1176",
+    advice:
+      "Ride isolated peaks with clip gain. If the same source repeatedly jumps out, try the 1176 at 4:1 with a slower attack. Increase attack speed only if the leading edge still sticks out. Match the output before comparing.",
+  },
+];
+function selectCheck(index) {
+  mode = index;
+  const g = guides[mode];
+  flag = groups[mode][0];
+  $("checks").replaceChildren();
+  guides.forEach((item, i) => {
+    if (!groups[i].length) return;
+    const btn = document.createElement("button");
+    btn.textContent = item.name;
+    btn.setAttribute("aria-pressed", mode === i);
+    btn.onclick = () => selectCheck(i);
+    $("checks").append(btn);
+  });
+  $("issue").textContent = flag ? g.title : "No passage singled out";
+  $("observation").textContent = flag
+    ? g.metric(flag)
+    : "Compare the device profiles by ear.";
+  $("pin").hidden = !flag;
+  $("boost").hidden = !flag || (mode !== 0 && !enhanced);
+  $("caption").textContent = "Listening checks";
+  if (flag) {
+    const second = (flag.bar * 240) / bpm;
+    const label =
+      "Bar " +
+      (flag.bar + 1) +
+      " · " +
+      time(second) +
+      "." +
+      (Math.floor((second + 1e-7) * 10) % 10);
+    $("caption").textContent = "▶  " + label + "  ·  " + profiles[g.device][0];
+    $("pin").textContent = "▶ " + label;
+    $("pin").style.left =
+      Math.max(
+        0,
+        Math.min(
+          $("wave").clientWidth - $("pin").offsetWidth,
+          (second / duration) * $("wave").clientWidth -
+            $("pin").offsetWidth / 2,
+        ),
+      ) + "px";
+  }
+  $("pin").title =
+    "Play this passage · Bar numbers assume " +
+    bpm +
+    " BPM, 4/4 and a downbeat at 0:00";
+  $("flag").disabled = !flag;
+  $("spark").textContent = sparkCheck().licensed
+    ? "Mix notes"
+    : "✦  Spark tools";
+  wave();
+}
 function rescan() {
   bpm = Math.min(300, Math.max(30, +$("bpm").value || 100));
   $("bpm").value = bpm;
-  flag = scan(bins, bpm)[0];
-  $("issue").textContent = flag
-    ? "Bass drops " + Math.round(flag.loss) + " dB on phone ↗"
-    : "No major bass loss detected";
-  $("caption").textContent = flag
-    ? "BAR " + (flag.bar + 1) + "  ·  BIGGEST ESTIMATED LOSS"
-    : "PHONE CHECK";
-  $("flag").disabled = !flag;
-  $("spark").textContent = licensed()
-    ? "✦  1073 tips"
-    : sparkCheck().licensed
-      ? "✦  Mixing tips"
-      : flag
-        ? "✦  Fix with Spark"
-        : "✦  Mixing tips";
+  groups = checks(bins, bpm);
+  selectCheck(
+    groups[mode].length
+      ? mode
+      : Math.max(
+          0,
+          groups.findIndex((list) => list.length),
+        ),
+  );
   const bars = (duration * bpm) / 240,
     step = Math.max(1, Math.ceil((bars * 40) / $("wave").clientWidth));
   $("ruler").replaceChildren();
@@ -176,16 +256,30 @@ function wave() {
     c.fillRect(flag.bar * barWidth, 0, Math.max(2, barWidth), 2);
   }
   for (let x = 0; x < w; x += 4) {
-    let peak = 0;
+    let peak = 0,
+      count = 0;
     for (
       let j = Math.floor((x / w) * peaks.length);
       j < Math.min(peaks.length, ((x + 4) / w) * peaks.length);
       j++
-    )
-      peak = Math.max(peak, peaks[j]);
+    ) {
+      peak += peaks[j] ** 2;
+      count++;
+    }
     c.fillStyle = x < w * position ? "#ff6036" : "#999ca6";
-    const size = Math.max(2, Math.min(1, peak * 2.5) * h * 0.94);
+    const size = Math.max(
+      2,
+      (Math.sqrt(peak / Math.max(1, count)) / peakScale) * h * 0.94,
+    );
     c.fillRect(x, (h - size) / 2, 2.5, size);
+  }
+  if (flag) {
+    const x = flag.bar * barWidth;
+    c.fillStyle = "#ffd28344";
+    c.fillRect(x, 0, Math.max(4, barWidth), h);
+    c.strokeStyle = "#ffd283";
+    c.lineWidth = 2;
+    c.strokeRect(x + 1, 1, Math.max(3, Math.min(w - x, barWidth) - 2), h - 2);
   }
   c.fillStyle = "#fff";
   c.fillRect(w * position, 0, 2, h);
@@ -193,7 +287,9 @@ function wave() {
 }
 function time(sec) {
   return (
-    Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0")
+    Math.floor((sec + 1e-7) / 60) +
+    ":" +
+    String(Math.floor((sec + 1e-7) % 60)).padStart(2, "0")
   );
 }
 setInterval(() => {
@@ -227,9 +323,9 @@ $("play").onclick = () =>
       await t.setPlayStart(Math.round(position * ticks), {});
     } else await t.play();
   });
-$("flag").onclick = () => {
+$("pin").onclick = $("flag").onclick = () => {
   if (!ready || !flag) return;
-  choose(0);
+  choose(guides[mode].device);
   const p = (flag.bar * 240) / bpm / duration;
   enqueue(() => seek(p, true));
 };
@@ -281,21 +377,24 @@ async function load(file) {
   $("play").disabled = true;
   if (!slot) await connect();
   await mix(buffer, extra);
-  const raw = buffer.getChannelData(0);
+  const raw = buffer.getChannelData(0),
+    right = buffer.getChannelData(buffer.numberOfChannels - 1);
   peaks = Array.from({ length: 2048 }, (_, i) => {
     let rms = 0;
     const start = Math.floor((i * raw.length) / 2048),
       end = Math.floor(((i + 1) * raw.length) / 2048);
-    for (let k = start; k < end; k++) rms += raw[k] * raw[k];
+    for (let k = start; k < end; k++) rms += (raw[k] ** 2 + right[k] ** 2) / 2;
     return Math.sqrt(rms / Math.max(1, end - start));
   });
+  peakScale = peaks.reduce((m, x) => Math.max(m, x), 1e-6);
+  mode = 0;
   bins = stats;
   duration = buffer.duration;
   position = 0;
   enhanced = false;
   $("boost").setAttribute("aria-pressed", false);
   $("track").textContent = file.name;
-  $("source").textContent = "SET BPM  ·  4/4";
+  $("source").textContent = "VERIFY BPM  ·  4/4";
   $("status").textContent = eq.prefix ? "LUNA Channel" : "Qi EQ";
   $("upload").hidden = true;
   $("listening").hidden = false;
@@ -333,27 +432,46 @@ $("help").onclick = () =>
   show(
     "ANYWHERE  /  01",
     "Listen across devices",
-    "Drop in a mono or stereo bounce starting on beat one. Set its BPM for a 4/4 grid. Swipe or use the arrows to switch. Press B for the studio reference.\n\nThese are illustrative EQ curves. The phone check compares 35–330 Hz energy before and after filtering the original mono sum. Click the warning to audition the worst bar.\n\nHarmonics adds a filtered saturation layer for comparison. It does not edit your original file. Imported audio stays in the Anywhere session.",
+    "Drop in a mono or stereo bounce starting on beat one. Set its BPM for a 4/4 grid. Swipe or use the arrows to switch. Press B for the studio reference.\n\nSelect a check and click its gold marker to play that bar through the named profile. Bar numbers depend on BPM. The timestamp is measured from the file start.\n\nBass checks use the original mono sum, including kick. The phone estimate compares filtered energy before and after EQ, excluding output trim. Dynamics compares stereo RMS over 20 ms with the bar average. Checks highlight contrasts, not faults.\n\nHarmonics adds a filtered saturation layer for comparison. It does not edit your original file. Imported audio stays in the Anywhere session.",
   );
-$("spark").onclick = () => {
-  const access = luna ? sparkCheck() : {},
-    has = access.neve;
+$("basis").onclick = () => {
+  const points = [63, 125, 250, 1000, 4000, 8000];
+  const db = response(context, profiles[selected][2], points);
   show(
-    "TRANSLATION  /  " +
-      (has
-        ? "1073 LICENSE DETECTED"
-        : access.licensed
-          ? "CHECK YOUR 1073 ACCESS"
-          : "UAD SPARK"),
-    flag ? "Make the bass audible" : "Check the balance",
-    (flag
-      ? "At bar " +
-        (flag.bar + 1) +
-        ", switch Harmonics on and off through the phone. Listen for the pitch of each note, even when the fundamental disappears."
-      : "No strong phone warning here. Compare the low end on the car and studio before adding saturation.") +
-      "\n\n" +
-      (has ? "Use your Neve 1073" : "Try the Neve 1073 preamp in UAD Spark") +
-      " on a parallel bass track. Raise input gain gradually, trim the output to match and blend underneath the clean bass. The preview uses built-in saturation.",
+    "PROFILE REFERENCE",
+    profiles[selected][0],
+    references[selected] +
+      "\n\nEQ relative to bypass, before output trim\n" +
+      points
+        .map(
+          (f, i) =>
+            f + " Hz   " + (db[i] > 0 ? "+" : "") + db[i].toFixed(1) + " dB",
+        )
+        .join("\n") +
+      "\n\nBroad tonal approximations. Speaker direction, distortion and room acoustics are excluded. Check on physical devices before signing off.",
+  );
+};
+$("spark").onclick = () => {
+  const access = sparkCheck();
+  const ordered = [mode, ...guides.map((_, i) => i).filter((i) => i !== mode)];
+  show(
+    access.licensed ? "MIX NOTES" : "UAD SPARK  /  MIX NOTES",
+    "Listening notes",
+    ordered
+      .map((i) => {
+        const g = guides[i],
+          b = groups[i][0];
+        return (
+          g.name +
+          "  ·  " +
+          g.tool +
+          (b ? "  ·  Bar " + (b.bar + 1) : "  ·  General tip") +
+          "\n" +
+          g.advice
+        );
+      })
+      .join("\n\n") +
+      "\n\nKeep intentional contrasts. These are suggestions for your source tracks. Only the built-in Harmonics preview processes this bounce beyond the listening EQ.",
     !!flag && !access.licensed,
   );
 };

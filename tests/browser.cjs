@@ -14,6 +14,18 @@ const assert = require("node:assert/strict");
     assert.equal(await p.evaluate(() => tracks.length), 0);
     await p.waitForTimeout(700);
     await p.screenshot({ path: "screenshot.png" });
+    const portrait = p.locator(".portrait").first();
+    const start = await portrait.boundingBox();
+    await portrait.hover();
+    assert.match(
+      await portrait.evaluate((el) => getComputedStyle(el).backgroundImage),
+      /devices.png/,
+    );
+    await p.mouse.down();
+    await p.waitForTimeout(550);
+    assert.deepEqual(await portrait.boundingBox(), start);
+    await p.mouse.up();
+    assert.equal(await p.evaluate(() => selected), 0);
     const bytes = await p.evaluate(async () => {
       const buf = context.createBuffer(1, 44100 * 8, 44100),
         x = buf.getChannelData(0);
@@ -53,11 +65,36 @@ const assert = require("node:assert/strict");
           Math.sin(
             (2 * Math.PI * (i >= 88200 && i < 176400 ? 55 : 500) * i) / 44100,
           );
-      const bars = scan(await analyse(signal), 120);
+      const bars = checks(await analyse(signal), 120)[0];
       data.fill(0);
-      return [bars.map((b) => b.bar), scan(await analyse(signal), 120).length];
+      return [
+        bars.map((b) => b.bar),
+        checks(await analyse(signal), 120)[0].length,
+      ];
     });
     assert.deepEqual(test, [[1], 0]);
+    const testLong = await p.evaluate(async () => {
+      const signal = context.createBuffer(1, 120 * 16000, 16000),
+        x = signal.getChannelData(0);
+      for (let i = 0; i < x.length; i++) {
+        const t = i / 16000;
+        x[i] =
+          (t >= 60 && t < 60.08 ? 0.9 : 0.12) *
+          Math.sin(2 * Math.PI * (t >= 93.6 && t < 96 ? 55 : 600) * t);
+      }
+      const original = { bins, duration };
+      const result = checks(await analyse(signal), 100);
+      bins = await analyse(signal);
+      duration = 120;
+      $("listening").hidden = false;
+      rescan();
+      const marker = $("pin").textContent;
+      bins = original.bins;
+      duration = original.duration;
+      rescan();
+      return [result.map((a) => a[0]?.bar), marker];
+    });
+    assert.deepEqual(testLong, [[39, 39, 25], "▶ Bar 40 · 1:33.6"]);
     await p.click("#play");
     for (let i = 0; i < 6; i++) {
       await p.evaluate((i) => choose(i), i);
@@ -76,13 +113,16 @@ const assert = require("node:assert/strict");
       ]);
       assert.deepEqual(result, [true, true]);
     }
+    await p.getByText("Low-end balance", { exact: true }).click();
+    assert.equal(await p.isVisible("#boost"), false);
+    await p.getByText("Bass audibility", { exact: true }).click();
     await p.click("#boost");
     await settle();
     assert.deepEqual(await p.evaluate(() => tracks.map((t) => t.mute.on)), [
       true,
       false,
     ]);
-    await p.click("#flag");
+    await p.click("#pin");
     await settle();
     assert.equal(
       await p.evaluate(() => session.transport.playStart.value / ticks),
@@ -103,6 +143,7 @@ const assert = require("node:assert/strict");
     assert.equal(await p.evaluate(() => session.visibleTracks.length), 2);
     assert.equal(await p.isVisible("#info"), false);
     await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForTimeout(550);
     assert.equal(
       await p.evaluate(() => document.documentElement.scrollWidth),
       390,

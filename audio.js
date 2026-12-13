@@ -1,66 +1,62 @@
-// Bell centres in Hz, gain in dB, Q. Creative listening references, not measured IRs.
+// Broad, reduced-strength listening curves. See PROFILES.md for references.
+// [centre frequency in Hz, gain in dB, Q]
 const profiles = [
   [
     "Phone speaker",
     0,
     [
-      [36, -17, 0.65],
-      [78, -17, 0.7],
-      [155, -14, 0.8],
-      [320, -5, 1],
-      [2600, 4, 1],
-      [13000, -9, 0.65],
+      [40, -5, 0.6],
+      [100, -5, 0.75],
+      [230, -4, 0.85],
+      [390, -1.6, 1.2],
+      [9000, -1, 0.8],
+      [16000, -3, 1.2],
     ],
   ],
   [
-    "AirPods",
+    "AirPods Pro 2",
     1,
     [
-      [45, 3, 0.8],
-      [110, 2, 1],
-      [450, -2, 0.9],
-      [2800, 2, 1],
-      [6400, -3, 2],
-      [11000, 2, 1],
+      [62, 1, 0.55],
+      [11200, -1.8, 1.15],
     ],
   ],
   [
     "Car stereo",
     2,
     [
-      [38, 3, 0.9],
-      [82, 6, 1.3],
-      [175, -4, 2],
-      [400, 2, 1],
-      [2400, -3, 0.7],
-      [9500, -3, 0.7],
+      [42, 2.5, 0.65],
+      [94, 2, 0.8],
+      [8500, -1, 0.55],
     ],
   ],
   [
     "Club rig",
     3,
     [
-      [32, 4, 1],
-      [60, 7, 1],
-      [115, 3, 1],
-      [370, -3, 0.85],
-      [3000, 2, 1],
-      [11000, 2, 0.8],
+      [25, -2, 1],
+      [65, 3.5, 0.84],
     ],
   ],
   [
     "Laptop",
     4,
     [
-      [38, -16, 0.65],
-      [84, -14, 0.8],
-      [150, -8, 1],
-      [480, 3, 1],
-      [3200, 3, 1],
-      [12000, -5, 0.8],
+      [43, -4, 0.6],
+      [100, -3.5, 0.8],
+      [185, -2.4, 1],
+      [3000, 0.6, 0.85],
     ],
   ],
   ["Studio", 5, []],
+];
+const references = [
+  "iPhone 15 · Notebookcheck pink-noise measurements. Reduced bass and a gentle top-end roll-off.",
+  "AirPods Pro 2 · SoundGuys measurements relative to their preference target. Slight low lift and softer treble. Fit, volume and ANC vary.",
+  "Car · Audiofrog in-car tuning target. A low shelf approximated with bells and a gentle downward tilt.",
+  "Club · A sub-forward system with a lift centred in the d&b V-SUB’s 37–115 Hz passband. The amount is a listening choice.",
+  "MacBook Air M2 · Notebookcheck pink-noise measurements. Lighter low-frequency reduction than the phone.",
+  "Studio · Master EQ bypassed. Your monitoring chain still colours playback.",
 ];
 function filters(ctx, bands) {
   return bands.map(
@@ -111,18 +107,24 @@ async function analyse(buffer) {
   source.start();
   const result = await ctx.startRendering();
   const channels = [0, 1, 2].map((i) => result.getChannelData(i));
+  const left = buffer.getChannelData(0),
+    right = buffer.getChannelData(buffer.numberOfChannels - 1);
   const bins = [];
   for (let i = 0; i < length; i += Math.round(sampleRate / 50)) {
     let sub = 0,
       bass = 0,
-      phone = 0;
+      phone = 0,
+      total = 0;
     const end = Math.min(length, i + Math.round(sampleRate / 50));
     for (let k = i; k < end; k++) {
+      total += (left[k] ** 2 + right[k] ** 2) / 2;
       sub += channels[0][k] ** 2;
       bass += channels[1][k] ** 2;
       phone += channels[2][k] ** 2;
     }
     bins.push({
+      total: total / sampleRate,
+      seconds: (end - i) / sampleRate,
       sub: sub / sampleRate,
       bass: bass / sampleRate,
       phone: phone / sampleRate,
@@ -130,29 +132,52 @@ async function analyse(buffer) {
   }
   return bins;
 }
-function scan(bins, bpm) {
+
+function measureBars(bins, bpm) {
   const bars = [];
-  bins.forEach(({ sub, bass, phone }, i) => {
+  bins.forEach(({ sub, bass, phone, total, seconds }, i) => {
     const bar = Math.floor((i * bpm) / 12000);
-    const b = (bars[bar] ??= { bar, sub: 0, bass: 0, phone: 0, duration: 0 });
+    const b = (bars[bar] ??= {
+      bar,
+      sub: 0,
+      bass: 0,
+      phone: 0,
+      total: 0,
+      peak: 0,
+      duration: 0,
+    });
     b.sub += sub;
     b.bass += bass;
     b.phone += phone;
-    b.duration += 0.02;
+    b.total += total;
+    b.duration += seconds;
+    if (seconds >= 0.019) b.peak = Math.max(b.peak, total / seconds);
   });
-  const max = bars.reduce((m, b) => Math.max(m, b.sub / b.duration), 0);
   return bars
+    .filter((b) => b.duration >= Math.min(0.25, 180 / bpm))
     .map((b) => ({
       ...b,
       loss: 10 * Math.log10((b.bass + 1e-12) / (b.phone + 1e-12)),
-    }))
-    .filter(
-      (b) =>
-        b.duration >= 0.25 &&
-        b.sub / b.duration > Math.max(0.00001, max * 0.1) &&
-        b.loss >= 12,
-    )
-    .sort((a, b) => b.loss - a.loss);
+      low: b.sub / b.duration,
+      level: b.total / b.duration,
+      contrast:
+        10 * Math.log10((b.peak + 1e-12) / (b.total / b.duration + 1e-12)),
+    }));
+}
+function checks(bins, bpm) {
+  const bars = measureBars(bins, bpm);
+  const loudest = bars.reduce((v, b) => Math.max(v, b.level), 0);
+  const active = bars.filter((b) => b.level > Math.max(1e-7, loudest * 0.063));
+  const low = active.reduce((v, b) => Math.max(v, b.low), 0);
+  const bass = active.filter(
+    (b) => b.low > Math.max(1e-5, low * 0.1, b.level * 0.02),
+  );
+  const phone = bass.filter((b) => b.loss >= 4).sort((a, b) => b.loss - a.loss);
+  const club = bass.slice().sort((a, b) => b.low - a.low);
+  const attack = active
+    .filter((b) => b.contrast >= 4)
+    .sort((a, b) => b.contrast - a.contrast);
+  return [phone, club, attack];
 }
 // Parallel, band-limited odd harmonics for a quick translation check.
 async function harmonics(buffer) {

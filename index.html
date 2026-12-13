@@ -75,6 +75,8 @@
             </div>
             <span id="clock">0:00 / 0:00</span>
           </div>
+          <div id="checks" aria-label="Listening checks"></div>
+          <div id="pinrail"><button id="pin" hidden></button></div>
           <canvas
             id="wave"
             role="slider"
@@ -86,16 +88,17 @@
           <div id="ruler"></div>
         </section>
         <section class="result">
-          <button id="flag" title="Listen on phone at the flagged bar">
+          <button id="flag" title="Play this passage">
             <span id="marker">⚑</span
             ><span
               ><small id="caption">PHONE CHECK</small
-              ><strong id="issue">Scanning low end…</strong></span
-            >
+              ><strong id="issue">Scanning…</strong
+              ><span id="observation"></span
+            ></span>
           </button>
           <div class="actions">
             <button id="boost" aria-pressed="false">Harmonics <i></i></button
-            ><button id="spark">✦ &nbsp; Fix with Spark</button>
+            ><button id="spark">✦ &nbsp; Spark tools</button>
           </div>
         </section>
       </div>
@@ -103,6 +106,7 @@
         <span
           >← → &nbsp; Switch devices &nbsp; · &nbsp; Space &nbsp; Play /
           pause</span
+        ><button id="basis">Profile reference</button
         ><button id="help">How it works &nbsp; ⓘ</button>
       </footer>
     </main>
