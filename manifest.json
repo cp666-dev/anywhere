@@ -1,0 +1,27 @@
+{
+  "package_name": "Anywhere",
+  "id": "com.cp.anywhere",
+  "title": "Anywhere",
+  "version": "0.1.0",
+  "manufacturer": "CP",
+  "description": "Audition your mix across five listening systems and locate vulnerable bass lines.",
+  "categories": [
+    "Education",
+    "Mixing & Mastering"
+  ],
+  "sdk_version": "3.1.3.93",
+  "min_luna_version": "3.1.2",
+  "engines": [
+    "luna",
+    "wasm"
+  ],
+  "html": "index.html",
+  "target": "app",
+  "targets": [
+    "app",
+    "wasm"
+  ],
+  "unload_on_close": true,
+  "icon": "icon.png",
+  "screenshot": "screenshot.png"
+}

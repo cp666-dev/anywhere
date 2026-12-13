@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Anywhere • Mix translation</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>
+          <svg
+            viewBox="0 0 40 40"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <circle cx="20" cy="20" r="17" />
+            <ellipse
+              cx="20"
+              cy="20"
+              rx="8"
+              ry="17"
+              transform="rotate(32 20 20)"
+            />
+            <path d="M2 15Q18 17 32 32M8 7Q18 18 38 21" /></svg
+          >Anywhere
+        </h1>
+        <span id="status" role="status">Starting engine…</span
+        ><button id="importer">＋ &nbsp; Load mix</button
+        ><input hidden id="file" type="file" accept="audio/*" />
+      </header>
+      <section id="stage" aria-label="Listening devices">
+        <div class="line">
+          <span id="count"></span
+          ><button id="flat" title="Compare with studio (B)">
+            ⇄ &nbsp; Studio A/B
+          </button>
+        </div>
+        <canvas id="curve"></canvas>
+        <div id="deck"></div>
+        <div class="selector">
+          <button id="prev" aria-label="Previous device">‹</button>
+          <div>
+            <h2 id="device"></h2>
+            <div id="dots"></div>
+          </div>
+          <button id="next" aria-label="Next device">›</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="transport">
+          <button id="play" aria-label="Play" disabled>▶</button>
+          <div class="name">
+            <b id="track">Midnight Drive</b><small id="source">DEMO MIX</small>
+          </div>
+          <div class="tempo">
+            <input
+              id="bpm"
+              aria-label="Tempo"
+              type="number"
+              min="30"
+              max="300"
+              value="100"
+            />
+            BPM
+          </div>
+          <span id="clock">0:00 / 0:19</span>
+        </div>
+        <canvas
+          id="wave"
+          role="slider"
+          tabindex="0"
+          aria-label="Playback position"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        ></canvas>
+        <div id="ruler"></div>
+      </section>
+      <section class="result">
+        <button id="flag" title="Listen on phone at the flagged bar">
+          <span id="marker">⚑</span
+          ><span
+            ><small id="caption">PHONE CHECK</small
+            ><strong id="issue">Scanning low end…</strong></span
+          >
+        </button>
+        <div class="actions">
+          <button id="boost" aria-pressed="false">Harmonics <i></i></button
+          ><button id="spark">✦ &nbsp; Fix with Spark</button>
+        </div>
+      </section>
+      <footer>
+        <span
+          >← → &nbsp; Switch devices &nbsp; · &nbsp; Space &nbsp; Play /
+          pause</span
+        ><button id="help">How it works &nbsp; ⓘ</button>
+      </footer>
+    </main>
+    <dialog id="info">
+      <button id="close" aria-label="Close">×</button
+      ><small id="eyebrow"></small>
+      <h2 id="heading"></h2>
+      <p id="detail"></p>
+      <div id="offer">
+        <button id="cart">Explore Spark Monthly ↗</button
+        ><button id="copy">Copy link</button>
+        <p id="notice">
+          Partner link · Opens the UA cart with Spark Monthly selected.
+        </p>
+      </div>
+    </dialog>
+    <script src="vendor/luna.global.js"></script>
+    <script src="audio.js"></script>
+    <script src="engine.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>
