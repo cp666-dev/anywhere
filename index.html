@@ -62,20 +62,13 @@
             <div class="name">
               <b id="track"></b><small id="source"></small>
             </div>
-            <div class="tempo">
-              <input
-                id="bpm"
-                aria-label="Tempo"
-                type="number"
-                min="30"
-                max="300"
-                value="100"
-              />
-              BPM
-            </div>
+            <button id="mono" aria-pressed="false">Mono <i></i></button>
+            <button id="mark" title="Save this position for replay">
+              ⚑ Set cue
+            </button>
             <span id="clock">0:00 / 0:00</span>
           </div>
-          <div id="checks" aria-label="Listening checks"></div>
+
           <div id="pinrail"><button id="pin" hidden></button></div>
           <canvas
             id="wave"
@@ -87,18 +80,36 @@
           ></canvas>
           <div id="ruler"></div>
         </section>
-        <section class="result">
-          <button id="flag" title="Play this passage">
-            <span id="marker">⚑</span
-            ><span
-              ><small id="caption">PHONE CHECK</small
-              ><strong id="issue">Scanning…</strong
-              ><span id="observation"></span
-            ></span>
-          </button>
-          <div class="actions">
-            <button id="boost" aria-pressed="false">Harmonics <i></i></button
-            ><button id="spark">✦ &nbsp; Spark tools</button>
+
+        <section class="guide">
+          <div class="guide-top">
+            <small id="caption"></small>
+            <div id="checks" aria-label="Listening checks"></div>
+          </div>
+          <div class="prompt">
+            <div aria-live="polite">
+              <h3 id="issue"></h3>
+              <p id="observation"></p>
+            </div>
+            <button id="spark" aria-expanded="false" aria-controls="solution">
+              ✦ Spark approach
+            </button>
+          </div>
+          <div id="solution" hidden>
+            <small id="condition"></small>
+            <div class="toolhead">
+              <h3 id="tool"></h3>
+              <button id="manual">UA manual ↗</button>
+            </div>
+            <p id="action"></p>
+            <p id="limit"></p>
+            <div class="method">
+              <span
+                >Try in your DAW on a copy with headroom. Use linked stereo
+                controls, compare at matched loudness and recheck true peaks. No
+                Spark plug-in is applied here.</span
+              ><button id="explore">Explore Spark ↗</button>
+            </div>
           </div>
         </section>
       </div>
@@ -126,6 +137,7 @@
     <script src="vendor/luna.global.js"></script>
     <script src="audio.js"></script>
     <script src="engine.js"></script>
+    <script src="listening.js"></script>
     <script src="main.js"></script>
   </body>
 </html>

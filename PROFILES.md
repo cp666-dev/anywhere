@@ -13,11 +13,23 @@ Use these broad EQ perspectives to choose passages to check on real systems. The
 
 **Profile reference** in the app shows the nominal summed Web Audio bell responses before output trim. Qi EQ or LUNA Channel handles playback. Filter implementations may differ. Loudness is uncalibrated. The physical playback chain, distortion, room, stereo geometry and device limiters are outside the model.
 
-## Selecting passages
+## Listening method
 
-- The analysis uses 20 ms windows and constant-tempo 4/4 bars from the start of the file. Verify the BPM. Bars more than about 12 dB below the loudest bar by RMS are excluded, with an additional silence floor.
-- Bass checks filter the mono sum. Cancellation is possible and kick and bass are analysed together. Low-band power must exceed 2% of stereo mean power, be within 10 dB of the strongest active low band and pass an absolute floor.
-- Bass audibility ranks changes to nominal 35–330 Hz energy from the phone EQ alone. The 4 dB selection threshold is a display heuristic. It does not establish audible masking or predict how much a particular phone will attenuate the bass instrument.
-- Low-end balance selects the highest qualifying 35–115 Hz RMS in the original. Compare its sustain through the club profile.
-- Dynamics compares the loudest full 20 ms stereo window with that bar’s RMS, highlighting contrasts of at least 4 dB. This is neither true peak nor a loudness compliance reading.
-- Guidance references the [UA Spark plug-in catalogue](https://help.uaudio.com/hc/en-us/articles/5230697410836-Which-UAD-Plug-Ins-Are-Available-Natively-and-in-UAD-Spark-Studio). The app suggests source-track experiments. It does not insert the recommended commercial plug-ins.
+1. Choose a representative passage in Studio and set a cue. Listen at a comfortable level. Compare against a [reference at similar perceived loudness](https://www.izotope.com/en/learn/13-tips-for-using-references-while-mixing). The profiles have headroom trims but no automatic loudness matching.
+2. Use the cue to compare the same phrase on another system. Check a contrasting passage before choosing a global change. Mono is an independent fold-down. Changes in level, panning and phase relationships can all affect the result.
+3. The listener decides whether the issue exists. The app makes no automated diagnosis. The settings in listening.js are suggested audition starting points. The manuals document control behaviour. They do not prescribe settings for a particular mix.
+4. Work on a copy of the original stereo file with headroom. Compare one adjustment at a time with host bypass at matched loudness. Keep the original if the change hurts the other systems or sections. Check the final render with an independent true-peak meter and the intended delivery requirements.
+
+## Sources for Spark recommendations
+
+[Universal Audio’s Spark Studio catalogue](https://help.uaudio.com/hc/en-us/articles/5230697410836-Which-UAD-Plug-Ins-Are-Available-Natively-and-in-UAD-Spark-Studio) identifies available products. Each listening card links to a relevant manual. The Pultec collection manual covers both the MEQ-5 and the EQP-1A.
+
+- [Capitol Mastering Compressor](https://help.uaudio.com/hc/en-us/articles/15388033304724-Capitol-Mastering-Compressor-Manual)
+- [API 2500](https://help.uaudio.com/hc/en-us/articles/4419505673620-API-2500-Bus-Compressor-Manual)
+- [SSL 4000 G Bus Compressor](https://help.uaudio.com/hc/en-us/articles/30847649785748-SSL-4000-G-Bus-Compressor-Manual)
+- [Hitsville Mastering EQ](https://help.uaudio.com/hc/en-us/articles/5912073858836-Hitsville-EQ-Collection-Manual)
+- [Manley Massive Passive](https://help.uaudio.com/hc/en-us/articles/18739889642388-Manley-Massive-Passive-EQ-Manual)
+- [Pultec EQP-1A](https://help.uaudio.com/hc/en-us/articles/7183176266260-Pultec-Passive-EQ-Collection-Manual)
+- [Manley Variable Mu](https://help.uaudio.com/hc/en-us/articles/18737967080340-Manley-Variable-Mu-Manual)
+- [A-Type Multiband Enhancer](https://help.uaudio.com/hc/en-us/articles/34757792026004-A-Type-Multiband-Enhancer-Manual)
+- [Ampex ATR-102](https://help.uaudio.com/hc/en-us/articles/28281608779540-Ampex-ATR-102-Master-Tape-Recorder-Manual)

@@ -14,7 +14,22 @@ const assert = require("node:assert/strict");
     assert.equal(await p.evaluate(() => tracks.length), 0);
     await p.waitForTimeout(700);
     await p.screenshot({ path: "screenshot.png" });
-    const portrait = p.locator(".portrait").first();
+    assert.equal(await p.innerText("#device"), "Studio");
+    assert.equal(
+      await p.evaluate(() =>
+        lessons
+          .flat()
+          .every((row) =>
+            manuals[row[4]]?.startsWith("https://help.uaudio.com/"),
+          ),
+      ),
+      true,
+    );
+    assert.equal(
+      await p.getAttribute("#dots button:first-child", "aria-pressed"),
+      "true",
+    );
+    const portrait = p.locator(".portrait").last();
     const start = await portrait.boundingBox();
     await portrait.hover();
     assert.match(
@@ -25,9 +40,9 @@ const assert = require("node:assert/strict");
     await p.waitForTimeout(550);
     assert.deepEqual(await portrait.boundingBox(), start);
     await p.mouse.up();
-    assert.equal(await p.evaluate(() => selected), 0);
+    assert.equal(await p.evaluate(() => selected), 5);
     const bytes = await p.evaluate(async () => {
-      const buf = context.createBuffer(1, 44100 * 8, 44100),
+      const buf = context.createBuffer(2, 44100 * 8, 44100),
         x = buf.getChannelData(0);
       for (let i = 0; i < x.length; i++)
         x[i] =
@@ -51,51 +66,53 @@ const assert = require("node:assert/strict");
     await (await picker).setFiles(file);
     await settle();
     assert.equal(await p.innerText("#track"), file.name);
-    assert.equal(await p.evaluate(() => flag.bar), 1);
+    assert.equal(await p.innerText("#device"), "Studio");
+    assert.equal(await p.locator("#bpm").count(), 0);
+    assert.equal(
+      await p.evaluate(async () => {
+        const b = context.createBuffer(2, 3, 44100);
+        b.getChannelData(0).set([0.5, 1, 1]);
+        b.getChannelData(1).set([-0.5, 0, 1]);
+        const v = new DataView(await wav(b, true).arrayBuffer());
+        return [0, 1, 2].every(
+          (i) =>
+            v.getInt16(44 + i * 4, true) === v.getInt16(46 + i * 4, true) &&
+            Math.abs(v.getInt16(44 + i * 4, true) - i * 0.5 * 0.65 * 32767) < 1,
+        );
+      }),
+      true,
+    );
     assert.equal(
       await p.evaluate(() => offerLink().url),
       "https://universalaudio.pxf.io/c/6580323/3133407/39245?u=https%3A%2F%2Fwww.uaudio.com%2Fcart%3Fitem%3D39735974068313&subId1=com.cp.anywhere",
     );
-    const test = await p.evaluate(async () => {
-      const signal = context.createBuffer(1, 44100 * 6, 44100),
-        data = signal.getChannelData(0);
-      for (let i = 0; i < data.length; i++)
-        data[i] =
-          0.2 *
-          Math.sin(
-            (2 * Math.PI * (i >= 88200 && i < 176400 ? 55 : 500) * i) / 44100,
-          );
-      const bars = checks(await analyse(signal), 120)[0];
-      data.fill(0);
-      return [
-        bars.map((b) => b.bar),
-        checks(await analyse(signal), 120)[0].length,
-      ];
-    });
-    assert.deepEqual(test, [[1], 0]);
-    const testLong = await p.evaluate(async () => {
-      const signal = context.createBuffer(1, 120 * 16000, 16000),
-        x = signal.getChannelData(0);
-      for (let i = 0; i < x.length; i++) {
-        const t = i / 16000;
-        x[i] =
-          (t >= 60 && t < 60.08 ? 0.9 : 0.12) *
-          Math.sin(2 * Math.PI * (t >= 93.6 && t < 96 ? 55 : 600) * t);
+    await p.waitForTimeout(550);
+    await p.screenshot({ path: "/tmp/aw-listening.png", fullPage: true });
+    for (let i = 0; i < 6; i++) {
+      await p.evaluate((i) => choose(i), i);
+      await settle();
+      for (let j = 0; j < 4; j++) {
+        await p.locator("#checks button").nth(j).click();
+        assert.ok((await p.innerText("#issue")).length > 10);
+        await p.click("#spark");
+        assert.ok((await p.innerText("#action")).length > 50);
+        assert.ok(await p.isVisible("#solution"));
+        await p.click("#spark");
       }
-      const original = { bins, duration };
-      const result = checks(await analyse(signal), 100);
-      bins = await analyse(signal);
-      duration = 120;
-      $("listening").hidden = false;
-      rescan();
-      const marker = $("pin").textContent;
-      bins = original.bins;
-      duration = original.duration;
-      rescan();
-      return [result.map((a) => a[0]?.bar), marker];
-    });
-    assert.deepEqual(testLong, [[39, 39, 25], "▶ Bar 40 · 1:33.6"]);
-    await p.click("#play");
+    }
+    await p.evaluate(() => seek(0.3, false));
+    await p.click("#mark");
+    await p.click("#next");
+    await settle();
+    await p.click("#pin");
+    await settle();
+    assert.ok(
+      Math.abs(
+        (await p.evaluate(() => session.transport.playStart.value / ticks)) -
+          0.3,
+      ) < 0.0001,
+    );
+    await p.waitForFunction(() => session.transport.playing.value);
     for (let i = 0; i < 6; i++) {
       await p.evaluate((i) => choose(i), i);
       await settle();
@@ -113,21 +130,15 @@ const assert = require("node:assert/strict");
       ]);
       assert.deepEqual(result, [true, true]);
     }
-    await p.getByText("Low-end balance", { exact: true }).click();
-    assert.equal(await p.isVisible("#boost"), false);
-    await p.getByText("Bass audibility", { exact: true }).click();
-    await p.click("#boost");
+    await p.click("#mono");
     await settle();
     assert.deepEqual(await p.evaluate(() => tracks.map((t) => t.mute.on)), [
       true,
       false,
     ]);
-    await p.click("#pin");
+    await p.click("#flat");
     await settle();
-    assert.equal(
-      await p.evaluate(() => session.transport.playStart.value / ticks),
-      0.3,
-    );
+    assert.equal(await p.getAttribute("#mono", "aria-pressed"), "true");
     await p.click("#play");
     await settle();
     await p.evaluate(() => seek(0.5, false));
@@ -136,18 +147,23 @@ const assert = require("node:assert/strict");
       0.5,
     );
     await p.click("#spark");
+    await p.click("#explore");
     assert.equal(await p.isVisible("#cart"), true);
     await p.click("#close");
     await p.setInputFiles("#file", file);
     await settle();
     assert.equal(await p.evaluate(() => session.visibleTracks.length), 2);
     assert.equal(await p.isVisible("#info"), false);
+    assert.equal(await p.innerText("#device"), "Studio");
+    assert.equal(await p.getAttribute("#mono", "aria-pressed"), "false");
+    assert.equal(await p.isVisible("#pin"), false);
     await p.setViewportSize({ width: 390, height: 844 });
     await p.waitForTimeout(550);
     assert.equal(
       await p.evaluate(() => document.documentElement.scrollWidth),
       390,
     );
+    await p.screenshot({ path: "/tmp/aw-mobile.png", fullPage: true });
     assert.deepEqual(errors, []);
     console.log("Chrome WASM checks passed");
   } finally {

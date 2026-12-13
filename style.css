@@ -593,3 +593,157 @@ p {
 #pinrail {
   margin-bottom: 0;
 }
+
+#mono,
+#mark,
+#spark,
+#explore {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#mono[aria-pressed="true"] {
+  border-color: var(--hot);
+}
+#pinrail:has(#pin[hidden]) {
+  height: 14px;
+}
+.guide {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 16px 24px 20px;
+  background: linear-gradient(110deg, #211a18, #141518 60%);
+}
+.guide-top,
+.prompt,
+.method {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.guide #checks {
+  margin: 0;
+}
+#caption,
+#condition {
+  color: #ffa17d;
+  line-height: 1.5;
+}
+.prompt {
+  margin-top: 12px;
+}
+h3 {
+  margin: 0;
+  letter-spacing: -0.45px;
+  font-size: 21px;
+}
+.guide #observation {
+  max-width: 72ch;
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+#solution {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #ffffff20;
+}
+#tool {
+  margin-top: 6px;
+}
+#solution p {
+  margin: 9px 0;
+  max-width: 85ch;
+}
+#solution #limit {
+  color: #fff;
+}
+.method {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--dim);
+  margin-top: 18px;
+}
+#explore {
+  color: #fff;
+}
+body:has(#listening:not([hidden])) #deck {
+  height: clamp(170px, 25vh, 290px);
+}
+body:has(#listening:not([hidden])) .portrait {
+  width: min(48%, 29vh);
+}
+body:has(#listening:not([hidden])) .selector {
+  padding-bottom: 15px;
+}
+@media (max-width: 830px) {
+  .guide-top,
+  .prompt,
+  .method {
+    align-items: start;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .guide {
+    padding: 16px;
+  }
+  .guide #checks {
+    gap: 2px;
+  }
+  .guide #checks button {
+    padding: 7px;
+  }
+  #mono,
+  #mark {
+    padding: 8px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .transport {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .name {
+    max-width: 100%;
+    grid-column: 2/4;
+  }
+  #clock {
+    display: block;
+    grid-column: 1;
+    grid-row: 2;
+    overflow: visible;
+    font-size: 10px;
+  }
+  #mono {
+    grid-column: 2;
+    justify-self: end;
+  }
+  #mark {
+    grid-column: 3;
+  }
+  #clock {
+    width: 40px;
+  }
+  body:has(#listening:not([hidden])) #deck {
+    height: 50vw;
+  }
+}
+
+.toolhead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#manual {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #f4b698;
+  font-size: 13px;
+}
+#manual:hover {
+  text-decoration: underline;
+}

@@ -2,9 +2,9 @@
   "package_name": "Anywhere",
   "id": "com.cp.anywhere",
   "title": "Anywhere",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "manufacturer": "CP",
-  "description": "Audition your mix across five listening systems and locate vulnerable bass lines.",
+  "description": "Audition your mix across five listening systems with guided stereo mix checks.",
   "categories": [
     "Education",
     "Mixing & Mastering"

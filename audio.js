@@ -75,134 +75,7 @@ function response(ctx, bands, hz) {
   }
   return db;
 }
-// Render sub and audible bass bands before and after the phone curve.
-// Compare 35–330 Hz energy and reject passages with little sub content.
-async function analyse(buffer) {
-  const { length, sampleRate } = buffer,
-    ctx = new OfflineAudioContext(3, length, sampleRate);
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  const merger = ctx.createChannelMerger(3);
-  merger.connect(ctx.destination);
-  function measure(start, high, i) {
-    let out = start;
-    for (const [type, frequency] of [
-      ["highpass", 35],
-      ["lowpass", high],
-      ["lowpass", high],
-    ]) {
-      out = out.connect(
-        new BiquadFilterNode(ctx, { type, frequency, Q: 0.707 }),
-      );
-    }
-    out.connect(merger, 0, i);
-  }
-  measure(source, 115, 0);
-  measure(source, 330, 1);
-  measure(
-    filters(ctx, profiles[0][2]).reduce((a, b) => a.connect(b), source),
-    330,
-    2,
-  );
-  source.start();
-  const result = await ctx.startRendering();
-  const channels = [0, 1, 2].map((i) => result.getChannelData(i));
-  const left = buffer.getChannelData(0),
-    right = buffer.getChannelData(buffer.numberOfChannels - 1);
-  const bins = [];
-  for (let i = 0; i < length; i += Math.round(sampleRate / 50)) {
-    let sub = 0,
-      bass = 0,
-      phone = 0,
-      total = 0;
-    const end = Math.min(length, i + Math.round(sampleRate / 50));
-    for (let k = i; k < end; k++) {
-      total += (left[k] ** 2 + right[k] ** 2) / 2;
-      sub += channels[0][k] ** 2;
-      bass += channels[1][k] ** 2;
-      phone += channels[2][k] ** 2;
-    }
-    bins.push({
-      total: total / sampleRate,
-      seconds: (end - i) / sampleRate,
-      sub: sub / sampleRate,
-      bass: bass / sampleRate,
-      phone: phone / sampleRate,
-    });
-  }
-  return bins;
-}
-
-function measureBars(bins, bpm) {
-  const bars = [];
-  bins.forEach(({ sub, bass, phone, total, seconds }, i) => {
-    const bar = Math.floor((i * bpm) / 12000);
-    const b = (bars[bar] ??= {
-      bar,
-      sub: 0,
-      bass: 0,
-      phone: 0,
-      total: 0,
-      peak: 0,
-      duration: 0,
-    });
-    b.sub += sub;
-    b.bass += bass;
-    b.phone += phone;
-    b.total += total;
-    b.duration += seconds;
-    if (seconds >= 0.019) b.peak = Math.max(b.peak, total / seconds);
-  });
-  return bars
-    .filter((b) => b.duration >= Math.min(0.25, 180 / bpm))
-    .map((b) => ({
-      ...b,
-      loss: 10 * Math.log10((b.bass + 1e-12) / (b.phone + 1e-12)),
-      low: b.sub / b.duration,
-      level: b.total / b.duration,
-      contrast:
-        10 * Math.log10((b.peak + 1e-12) / (b.total / b.duration + 1e-12)),
-    }));
-}
-function checks(bins, bpm) {
-  const bars = measureBars(bins, bpm);
-  const loudest = bars.reduce((v, b) => Math.max(v, b.level), 0);
-  const active = bars.filter((b) => b.level > Math.max(1e-7, loudest * 0.063));
-  const low = active.reduce((v, b) => Math.max(v, b.low), 0);
-  const bass = active.filter(
-    (b) => b.low > Math.max(1e-5, low * 0.1, b.level * 0.02),
-  );
-  const phone = bass.filter((b) => b.loss >= 4).sort((a, b) => b.loss - a.loss);
-  const club = bass.slice().sort((a, b) => b.low - a.low);
-  const attack = active
-    .filter((b) => b.contrast >= 4)
-    .sort((a, b) => b.contrast - a.contrast);
-  return [phone, club, attack];
-}
-// Parallel, band-limited odd harmonics for a quick translation check.
-async function harmonics(buffer) {
-  const ctx = new OfflineAudioContext(1, buffer.length, buffer.sampleRate);
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  let out = source;
-  for (let i = 0; i < 2; i++)
-    out = out.connect(
-      new BiquadFilterNode(ctx, { type: "lowpass", frequency: 110, Q: 0.707 }),
-    );
-  const curve = Float32Array.from(
-    { length: 4097 },
-    (_, i) => 0.19 * Math.tanh(14 * (i / 2048 - 1)),
-  );
-  out = out.connect(new WaveShaperNode(ctx, { curve, oversample: "2x" }));
-  for (let i = 0; i < 2; i++)
-    out = out.connect(
-      new BiquadFilterNode(ctx, { type: "highpass", frequency: 190, Q: 0.707 }),
-    );
-  out.connect(ctx.destination);
-  source.start();
-  return (await ctx.startRendering()).getChannelData(0);
-}
-function wav(buffer, extra = null) {
+function wav(buffer, mono = false) {
   const n = buffer.length,
     bytes = new ArrayBuffer(44 + 4 * n),
     v = new DataView(bytes);
@@ -227,6 +100,8 @@ function wav(buffer, extra = null) {
     [34, 16],
   ])
     v.setUint16(i, x, true);
+  const left = buffer.getChannelData(0),
+    right = buffer.getChannelData(buffer.numberOfChannels - 1);
   for (let c = 0; c < 2; c++) {
     const data = buffer.getChannelData(
       Math.min(c, buffer.numberOfChannels - 1),
@@ -234,11 +109,14 @@ function wav(buffer, extra = null) {
     for (let i = 0; i < n; i++)
       v.setInt16(
         44 + 4 * i + 2 * c,
-        Math.max(-1, Math.min(1, 0.65 * (data[i] + (extra?.[i] || 0)))) * 32767,
+        Math.max(
+          -1,
+          Math.min(1, 0.65 * (mono ? (left[i] + right[i]) / 2 : data[i])),
+        ) * 32767,
         true,
       );
   }
-  return new File([bytes], extra ? "harmonics.wav" : "mix.wav", {
+  return new File([bytes], mono ? "mono.wav" : "mix.wav", {
     type: "audio/wav",
   });
 }

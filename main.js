@@ -1,15 +1,14 @@
 const $ = (id) => document.getElementById(id);
 let peaks = [],
   peakScale = 1;
-let selected = 0,
+let selected = 5,
   last = 0,
-  bins = [],
   duration = 0,
-  flag,
-  bpm = 100,
   ready = false,
   position = 0,
-  enhanced = false;
+  mono = false,
+  cue = null;
+const topics = Array(6).fill(0);
 const context = new OfflineAudioContext(2, 1, 44100);
 let chain = Promise.resolve();
 function enqueue(fn) {
@@ -78,15 +77,18 @@ profiles.forEach(([name, sprite], i) => {
   pic.style.backgroundPosition =
     (sprite % 3) * 50 + "% " + Math.floor(sprite / 3) * 100 + "%";
   $("deck").append(pic);
-  $("dots").append(dot);
+  if (i === 5) $("dots").prepend(dot);
+  else $("dots").append(dot);
 });
 function choose(i) {
+  const previous = selected;
   selected = (i + 6) % 6;
+  if (previous !== selected) renderGuide();
   if (selected !== 5) last = selected;
   $("device").textContent = profiles[selected][0];
   $("count").textContent =
     "0" +
-    (selected + 1) +
+    (((selected + 1) % 6) + 1) +
     " / 06   ·   " +
     (selected === 5 ? "BYPASS" : "DEVICE EQ");
   $("flat").textContent =
@@ -111,7 +113,10 @@ function choose(i) {
       (visible ? "auto" : "none");
     el.tabIndex = -1;
     el.setAttribute("aria-hidden", "true");
-    $("dots").children[j].setAttribute("aria-pressed", selected === j);
+    $("dots").children[(j + 1) % 6].setAttribute(
+      "aria-pressed",
+      selected === j,
+    );
   });
   curve();
   const wanted = selected;
@@ -134,127 +139,86 @@ $("deck").onpointerup = (e) => {
   if (Math.abs(dx) > 30) choose(selected - Math.sign(dx));
   else if (pressed >= 0 && pressed !== selected) choose(pressed);
 };
-let mode = 0,
-  groups = [];
-const guides = [
-  {
-    name: "Bass audibility",
-    device: 0,
-    title: "Can you follow the bass line?",
-    metric: (b) =>
-      "Modelled change in 35–330 Hz energy with phone EQ · −" +
-      b.loss.toFixed(1) +
-      " dB. Compare note definition with Studio.",
-    tool: "Neve 1073",
-    advice:
-      "First check whether the kick masks the bass. Try a small level ride or shorten the overlap. If pitch is still hard to follow, audition Harmonics. For a similar approach, drive a parallel bass track gently through the 1073 and match output level.",
-  },
-  {
-    name: "Low-end balance",
-    device: 3,
-    title: "Do the kick and bass stay distinct?",
-    metric: (b) =>
-      "Highest 35–115 Hz RMS among bars with substantial bass. Compare the club profile with Studio at the same listening level.",
-    tool: "Pultec EQP-1A",
-    advice:
-      "Check bass sustain against the next kick. If both compete, shorten one part first. For persistent weight, try a small attenuation at 60 or 100 Hz on the competing track with the Pultec. Bypass it to check that the groove still has weight.",
-  },
-  {
-    name: "Dynamics",
-    device: 5,
-    title: "Does the attack sit in the mix?",
-    metric: (b) =>
-      "The loudest 20 ms window is " +
-      b.contrast.toFixed(1) +
-      " dB above this bar’s RMS. Listen for an intentional accent or a distracting jump.",
-    tool: "1176",
-    advice:
-      "Ride isolated peaks with clip gain. If the same source repeatedly jumps out, try the 1176 at 4:1 with a slower attack. Increase attack speed only if the leading edge still sticks out. Match the output before comparing.",
-  },
-];
-function selectCheck(index) {
-  mode = index;
-  const g = guides[mode];
-  flag = groups[mode][0];
+
+function renderGuide() {
+  const rows = lessons[selected],
+    current = topics[selected];
   $("checks").replaceChildren();
-  guides.forEach((item, i) => {
-    if (!groups[i].length) return;
-    const btn = document.createElement("button");
-    btn.textContent = item.name;
-    btn.setAttribute("aria-pressed", mode === i);
-    btn.onclick = () => selectCheck(i);
-    $("checks").append(btn);
+  rows.forEach(([name], i) => {
+    const b = document.createElement("button");
+    b.textContent = name;
+    b.setAttribute("aria-pressed", i === current);
+    b.onclick = () => {
+      topics[selected] = i;
+      renderGuide();
+      $("checks").children[i].focus({ preventScroll: true });
+    };
+    $("checks").append(b);
   });
-  $("issue").textContent = flag ? g.title : "No passage singled out";
-  $("observation").textContent = flag
-    ? g.metric(flag)
-    : "Compare the device profiles by ear.";
-  $("pin").hidden = !flag;
-  $("boost").hidden = !flag || (mode !== 0 && !enhanced);
-  $("caption").textContent = "Listening checks";
-  if (flag) {
-    const second = (flag.bar * 240) / bpm;
-    const label =
-      "Bar " +
-      (flag.bar + 1) +
-      " · " +
-      time(second) +
+  const [, question, prompt, condition, tool, action, limit] = rows[current];
+  $("caption").textContent = profiles[selected][0] + "  /  LISTEN FOR";
+  $("issue").textContent = question;
+  $("observation").textContent = prompt;
+  $("condition").textContent = condition;
+  $("tool").textContent = tool;
+  $("manual").onclick = async () => {
+    try {
+      await openOffer(luna, manuals[tool]);
+    } catch {
+      show("UA MANUAL", tool, manuals[tool]);
+    }
+  };
+  $("action").textContent = action;
+  $("limit").textContent = limit;
+  expand(false);
+}
+function expand(open) {
+  $("solution").hidden = !open;
+  $("spark").setAttribute("aria-expanded", open);
+  $("spark").textContent = open ? "Close advice ↑" : "✦  Spark approach";
+  if (open) {
+    $("explore").hidden = !!sparkCheck().licensed;
+    $("solution").scrollIntoView({ block: "nearest" });
+  }
+}
+$("spark").onclick = () => expand($("solution").hidden);
+function timeline() {
+  const width = $("wave").clientWidth;
+  $("ruler").replaceChildren();
+  const step =
+    [1, 2, 5, 10, 15, 30, 60, 120, 300, 600].find(
+      (n) => (n * width) / duration >= 62,
+    ) || Math.ceil(duration / Math.max(1, Math.floor(width / 62)));
+  for (
+    let t = 0;
+    t < duration && (t * width) / duration < width - 32;
+    t += step
+  ) {
+    const label = document.createElement("span");
+    label.style.left = (100 * t) / duration + "%";
+    label.textContent = time(t);
+    $("ruler").append(label);
+  }
+  $("pin").hidden = cue === null;
+  if (cue !== null) {
+    $("pin").textContent =
+      "▶  " +
+      time(cue * duration) +
       "." +
-      (Math.floor((second + 1e-7) * 10) % 10);
-    $("caption").textContent = "▶  " + label + "  ·  " + profiles[g.device][0];
-    $("pin").textContent = "▶ " + label;
+      (Math.floor(cue * duration * 10 + 1e-6) % 10);
     $("pin").style.left =
       Math.max(
         0,
         Math.min(
-          $("wave").clientWidth - $("pin").offsetWidth,
-          (second / duration) * $("wave").clientWidth -
-            $("pin").offsetWidth / 2,
+          width - $("pin").offsetWidth,
+          cue * width - $("pin").offsetWidth / 2,
         ),
       ) + "px";
-  }
-  $("pin").title =
-    "Play this passage · Bar numbers assume " +
-    bpm +
-    " BPM, 4/4 and a downbeat at 0:00";
-  $("flag").disabled = !flag;
-  $("spark").textContent = sparkCheck().licensed
-    ? "Mix notes"
-    : "✦  Spark tools";
-  wave();
-}
-function rescan() {
-  bpm = Math.min(300, Math.max(30, +$("bpm").value || 100));
-  $("bpm").value = bpm;
-  groups = checks(bins, bpm);
-  selectCheck(
-    groups[mode].length
-      ? mode
-      : Math.max(
-          0,
-          groups.findIndex((list) => list.length),
-        ),
-  );
-  const bars = (duration * bpm) / 240,
-    step = Math.max(1, Math.ceil((bars * 40) / $("wave").clientWidth));
-  $("ruler").replaceChildren();
-  for (let i = 0; i < bars - 0.01; i += step) {
-    const label = document.createElement("span");
-    label.style.left = (100 * i) / bars + "%";
-    label.textContent = i + 1;
-    $("ruler").append(label);
   }
   wave();
 }
 function wave() {
   const { c, w, h } = canvas("wave");
-  const barWidth = (w * 240) / bpm / duration;
-  if (flag) {
-    c.fillStyle = "#ff60361f";
-    c.fillRect(flag.bar * barWidth, 0, barWidth, h);
-    c.fillStyle = "#ff6036";
-    c.fillRect(flag.bar * barWidth, 0, Math.max(2, barWidth), 2);
-  }
   for (let x = 0; x < w; x += 4) {
     let peak = 0,
       count = 0;
@@ -273,13 +237,9 @@ function wave() {
     );
     c.fillRect(x, (h - size) / 2, 2.5, size);
   }
-  if (flag) {
-    const x = flag.bar * barWidth;
-    c.fillStyle = "#ffd28344";
-    c.fillRect(x, 0, Math.max(4, barWidth), h);
-    c.strokeStyle = "#ffd283";
-    c.lineWidth = 2;
-    c.strokeRect(x + 1, 1, Math.max(3, Math.min(w - x, barWidth) - 2), h - 2);
+  if (cue !== null) {
+    c.fillStyle = "#ffd283";
+    c.fillRect(cue * w, 0, 3, h);
   }
   c.fillStyle = "#fff";
   c.fillRect(w * position, 0, 2, h);
@@ -323,31 +283,33 @@ $("play").onclick = () =>
       await t.setPlayStart(Math.round(position * ticks), {});
     } else await t.play();
   });
-$("pin").onclick = $("flag").onclick = () => {
-  if (!ready || !flag) return;
-  choose(guides[mode].device);
-  const p = (flag.bar * 240) / bpm / duration;
-  enqueue(() => seek(p, true));
+$("mark").onclick = () => {
+  cue = position;
+  timeline();
 };
-$("boost").onclick = () => {
+$("pin").onclick = () => {
+  if (ready && cue !== null) enqueue(() => seek(cue, true));
+};
+$("mono").onclick = () => {
   if (ready)
     enqueue(async () => {
-      await preview(!enhanced);
-      enhanced = !enhanced;
-      $("boost").setAttribute("aria-pressed", enhanced);
+      await setMono(!mono);
+      mono = !mono;
+      $("mono").setAttribute("aria-pressed", mono);
     });
-};
-$("bpm").onchange = () => {
-  if (ready) rescan();
 };
 window.onresize = () => {
   choose(selected);
-  if (ready) rescan();
+  if (ready) timeline();
 };
 window.onkeydown = (e) => {
   if ($("info").open || e.target.matches("input") || e.metaKey || e.ctrlKey)
     return;
-  if (ready && e.code === "Space") {
+  if (
+    ready &&
+    e.code === "Space" &&
+    !e.target.matches("button:focus-visible")
+  ) {
     e.preventDefault();
     $("play").click();
   }
@@ -357,26 +319,21 @@ window.onkeydown = (e) => {
     const dir = e.key === "ArrowLeft" ? -1 : 1;
     if (e.target === $("wave") && ready)
       enqueue(() =>
-        seek(
-          position + (dir * 240) / bpm / duration,
-          session.transport.playing.value,
-        ),
+        seek(position + (dir * 5) / duration, session.transport.playing.value),
       );
     else choose(selected + dir);
   }
 };
 async function load(file) {
-  $("status").textContent = "Analysing…";
+  $("status").textContent = "Loading…";
   const data = await file.arrayBuffer();
   const buffer = await context.decodeAudioData(data);
   if (buffer.numberOfChannels > 2)
     throw Error("Choose a mono or stereo bounce.");
-  const stats = await analyse(buffer),
-    extra = await harmonics(buffer);
   ready = false;
   $("play").disabled = true;
   if (!slot) await connect();
-  await mix(buffer, extra);
+  await mix(buffer);
   const raw = buffer.getChannelData(0),
     right = buffer.getChannelData(buffer.numberOfChannels - 1);
   peaks = Array.from({ length: 2048 }, (_, i) => {
@@ -387,20 +344,25 @@ async function load(file) {
     return Math.sqrt(rms / Math.max(1, end - start));
   });
   peakScale = peaks.reduce((m, x) => Math.max(m, x), 1e-6);
-  mode = 0;
-  bins = stats;
+  cue = null;
+  topics.fill(0);
+  last = 0;
+  choose(5);
+  renderGuide();
   duration = buffer.duration;
   position = 0;
-  enhanced = false;
-  $("boost").setAttribute("aria-pressed", false);
+  mono = false;
+  $("mono").disabled = buffer.numberOfChannels === 1;
+  $("mono").setAttribute("aria-pressed", false);
   $("track").textContent = file.name;
-  $("source").textContent = "VERIFY BPM  ·  4/4";
+  $("source").textContent =
+    buffer.numberOfChannels === 1 ? "MONO SOURCE" : "STEREO BOUNCE";
   $("status").textContent = eq.prefix ? "LUNA Channel" : "Qi EQ";
   $("upload").hidden = true;
   $("listening").hidden = false;
   $("importer").hidden = false;
   ready = true;
-  rescan();
+  timeline();
   $("play").disabled = false;
   await audition(selected);
 }
@@ -409,7 +371,7 @@ function importFile(file) {
   if (!file) return;
   enqueue(async () => {
     const prompt = $("upload").querySelector("strong");
-    prompt.textContent = "Analysing your mix…";
+    prompt.textContent = "Loading your mix…";
     $("upload").disabled = true;
     try {
       await load(file);
@@ -432,7 +394,7 @@ $("help").onclick = () =>
   show(
     "ANYWHERE  /  01",
     "Listen across devices",
-    "Drop in a mono or stereo bounce starting on beat one. Set its BPM for a 4/4 grid. Swipe or use the arrows to switch. Press B for the studio reference.\n\nSelect a check and click its gold marker to play that bar through the named profile. Bar numbers depend on BPM. The timestamp is measured from the file start.\n\nBass checks use the original mono sum, including kick. The phone estimate compares filtered energy before and after EQ, excluding output trim. Dynamics compares stereo RMS over 20 ms with the bar average. Checks highlight contrasts, not faults.\n\nHarmonics adds a filtered saturation layer for comparison. It does not edit your original file. Imported audio stays in the Anywhere session.",
+    "Start in Studio with the profile EQ bypassed. Choose a passage, press Set cue and click the gold time to replay it on any system. Use the arrows or swipe to change systems. B compares with Studio. The waveform arrow keys seek five seconds.\n\nChoose a listening question. Open Spark approach if you hear the issue. Compare with a familiar reference at matched loudness, especially when switching profiles. These are listening prompts, not automated diagnoses.\n\nMono sends (L + R) / 2 to both channels. It stays on across profiles, including Studio. Compare at similar loudness. This is separate from the device EQ.\n\nAudio stays in the local Anywhere session. Use the original file for mastering. The preview uses 44.1 kHz, 16-bit listening copies with headroom.",
   );
 $("basis").onclick = () => {
   const points = [63, 125, 250, 1000, 4000, 8000];
@@ -451,30 +413,14 @@ $("basis").onclick = () => {
       "\n\nBroad tonal approximations. Speaker direction, distortion and room acoustics are excluded. Check on physical devices before signing off.",
   );
 };
-$("spark").onclick = () => {
-  const access = sparkCheck();
-  const ordered = [mode, ...guides.map((_, i) => i).filter((i) => i !== mode)];
+$("explore").onclick = () =>
   show(
-    access.licensed ? "MIX NOTES" : "UAD SPARK  /  MIX NOTES",
-    "Listening notes",
-    ordered
-      .map((i) => {
-        const g = guides[i],
-          b = groups[i][0];
-        return (
-          g.name +
-          "  ·  " +
-          g.tool +
-          (b ? "  ·  Bar " + (b.bar + 1) : "  ·  General tip") +
-          "\n" +
-          g.advice
-        );
-      })
-      .join("\n\n") +
-      "\n\nKeep intentional contrasts. These are suggestions for your source tracks. Only the built-in Harmonics preview processes this bounce beyond the listening EQ.",
-    !!flag && !access.licensed,
+    "UAD SPARK",
+    "Explore Spark",
+    $("tool").textContent +
+      " is the suggested tool for this check. Verify the plug-in and plan in your UA account before subscribing. The link opens the UA cart.",
+    true,
   );
-};
 $("cart").onclick = async () => {
   try {
     await openOffer(luna, offerLink().url);
@@ -490,4 +436,5 @@ $("copy").onclick = async () => {
     $("notice").textContent = offerLink().url;
   }
 };
-choose(0);
+choose(5);
+renderGuide();

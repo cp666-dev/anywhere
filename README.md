@@ -6,17 +6,17 @@ Audition a stereo mix through five listening profiles in LUNA or desktop Chrome.
 
 ## Listening
 
-Choose your own mix or drop it into the window. Playback controls appear after import. Press Space to play, swipe or use the arrow keys to change devices, and press B to compare with Studio. Choose a listening check and click its gold bar and time marker to hear the passage through the indicated profile. Toggle Harmonics to audition a parallel saturation layer.
+Load a mono or stereo bounce. Every import starts with the Studio EQ bypassed. Press Space to play, swipe or use arrow keys to switch systems and press B to compare with Studio. Set cue captures a time. Click the gold timestamp to hear that point again on any system. The waveform uses elapsed time and the focused waveform’s arrow keys seek five seconds.
 
-Use a mono or stereo file. WAV is recommended. Set the BPM in the transport. The grid assumes constant tempo, 4/4 and a bar-one start.
+Each system has four listening prompts. Choose a topic and open Spark approach for a conditional experiment, a reason to back out and a link to the UA manual. Audition any processing separately on a copy of the original bounce in your DAW.
 
 Anywhere opens its own LUNA session. Save your project before switching. It replaces its two listening tracks when a new mix loads. Keep this session dedicated to Anywhere. Audio is decoded locally and copied into the engine session. Source media can remain in session storage. Long files need memory for offline rendering and two PCM copies.
 
 ## Signal path
 
-Up to six bell filters on the master use Qi EQ or the Equalizer module in LUNA Channel. Studio bypasses the insert. See [listening profiles and analysis](PROFILES.md) for references, gain choices, selection thresholds and limitations.
+Up to six bell filters on the master use Qi EQ or the Equalizer module in LUNA Channel. Studio bypasses the insert. Mono duplicates (L + R) / 2 on both channels and persists when changing systems. It can change perceived loudness. The waveform shows the imported file and does not follow monitoring EQ. The 44.1 kHz, 16-bit listening copies use a fixed 0.65 gain multiplier for headroom. Avoid using these files as masters.
 
-Available checks cover bass audibility, low-end balance and short-term dynamics. The optional Harmonics preview adds a filtered saturation layer and leaves the original file alone.
+See [profiles, listening method and UA manuals](PROFILES.md) for sources and limitations.
 
 The desktop catalog check follows Vocal Doctor. Detected licences for supported plug-ins suppress the offer. These signals cannot establish subscription status. Web users with an available check can open the Golden Ears Impact cart link with subId1=com.cp.anywhere. The preview uses built-in processing and does not require Spark.
 

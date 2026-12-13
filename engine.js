@@ -128,7 +128,7 @@ async function audition(index) {
   });
   await slot.setBypassed(false);
 }
-async function mix(buffer, extra) {
+async function mix(buffer) {
   const t = session.transport;
   if (t.playing.value) await t.stop();
   const names = ["Anywhere • Mix", "Anywhere • Preview"];
@@ -139,8 +139,8 @@ async function mix(buffer, extra) {
   ticks = Math.round(buffer.duration * 2 * Luna.TICKS_PER_BEAT);
   for (let i = 0; i < 2; i++) {
     const source = await session.uploadFile({
-      bytes: wav(buffer, i ? extra : null),
-      name: i ? "preview.wav" : "mix.wav",
+      bytes: wav(buffer, i === 1),
+      name: i ? "mono.wav" : "mix.wav",
     });
     const [track] = await session.newTrack({
       name: names[i],
@@ -164,8 +164,8 @@ async function mix(buffer, extra) {
   await t.looping.set(true);
   await t.setPlayStart(0, {});
 }
-async function preview(on) {
-  await session.transaction("Anywhere • Harmonics", async () => {
+async function setMono(on) {
+  await session.transaction("Anywhere • Mono", async () => {
     await tracks[0].mute.real.set(on);
     await tracks[1].mute.real.set(!on);
   });
@@ -195,7 +195,4 @@ function sparkCheck(catalog = luna.plugins, engine = luna.engine) {
         })
       : [];
   return { licensed: found.length, neve: found.includes("neve_1073") };
-}
-function licensed() {
-  return sparkCheck().neve;
 }
