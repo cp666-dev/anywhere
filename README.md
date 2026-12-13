@@ -2,15 +2,15 @@
 
 Audition a stereo mix through five listening profiles in LUNA or desktop Chrome.
 
-![Anywhere playing Midnight Drive](screenshot.png)
+![Anywhere file picker](screenshot.png)
 
 ## Listening
 
-Start with the included Midnight Drive demo from Golden Ears. Press Space to play, swipe or use the arrow keys to change devices, and press B to compare with Studio. Click the orange warning to jump to the most vulnerable bar on the phone. Toggle Harmonics to audition a parallel saturation layer.
+Choose your own mix or drop it into the window. Playback controls appear after import. Press Space to play, swipe or use the arrow keys to change devices, and press B to compare with Studio. Click the orange warning to jump to the most vulnerable bar on the phone. Toggle Harmonics to audition a parallel saturation layer.
 
-Drop a mono or stereo file on the window or choose Load mix. WAV is recommended. Set the BPM in the transport. The grid assumes constant tempo, 4/4 and a bar-one start.
+Use a mono or stereo file. WAV is recommended. Set the BPM in the transport. The grid assumes constant tempo, 4/4 and a bar-one start.
 
-Anywhere opens its own LUNA session. Save your project before switching. It replaces its two listening tracks when a new mix loads or the app restarts. Keep this session dedicated to Anywhere. Audio is decoded locally and copied into the engine session. Source media can remain in session storage. Long files need memory for offline rendering and two PCM copies.
+Anywhere opens its own LUNA session. Save your project before switching. It replaces its two listening tracks when a new mix loads. Keep this session dedicated to Anywhere. Audio is decoded locally and copied into the engine session. Source media can remain in session storage. Long files need memory for offline rendering and two PCM copies.
 
 ## Signal path
 

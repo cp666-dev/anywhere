@@ -9,7 +9,37 @@ const assert = require("node:assert/strict");
     await p.goto(process.env.TEST_URL || "http://localhost:8897/index.html");
     const settle = () => p.evaluate(() => chain);
     await settle();
-    assert.equal(await p.evaluate(() => flag.bar), 3);
+    assert.equal(await p.isVisible("#upload"), true);
+    assert.equal(await p.isVisible("#play"), false);
+    assert.equal(await p.evaluate(() => tracks.length), 0);
+    await p.waitForTimeout(700);
+    await p.screenshot({ path: "screenshot.png" });
+    const bytes = await p.evaluate(async () => {
+      const buf = context.createBuffer(1, 44100 * 8, 44100),
+        x = buf.getChannelData(0);
+      for (let i = 0; i < x.length; i++)
+        x[i] =
+          0.2 *
+          Math.sin(
+            (2 * Math.PI * (i >= 105840 && i < 211680 ? 55 : 500) * i) / 44100,
+          );
+      return await new Promise((resolve) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result.split(",")[1]);
+        r.readAsDataURL(wav(buf));
+      });
+    });
+    const file = {
+      name: "check.wav",
+      mimeType: "audio/wav",
+      buffer: Buffer.from(bytes, "base64"),
+    };
+    const picker = p.waitForEvent("filechooser");
+    await p.click("#upload");
+    await (await picker).setFiles(file);
+    await settle();
+    assert.equal(await p.innerText("#track"), file.name);
+    assert.equal(await p.evaluate(() => flag.bar), 1);
     assert.equal(
       await p.evaluate(() => offerLink().url),
       "https://universalaudio.pxf.io/c/6580323/3133407/39245?u=https%3A%2F%2Fwww.uaudio.com%2Fcart%3Fitem%3D39735974068313&subId1=com.cp.anywhere",
@@ -56,7 +86,7 @@ const assert = require("node:assert/strict");
     await settle();
     assert.equal(
       await p.evaluate(() => session.transport.playStart.value / ticks),
-      0.375,
+      0.3,
     );
     await p.click("#play");
     await settle();
@@ -68,7 +98,7 @@ const assert = require("node:assert/strict");
     await p.click("#spark");
     assert.equal(await p.isVisible("#cart"), true);
     await p.click("#close");
-    await p.setInputFiles("#file", "demo.wav");
+    await p.setInputFiles("#file", file);
     await settle();
     assert.equal(await p.evaluate(() => session.visibleTracks.length), 2);
     assert.equal(await p.isVisible("#info"), false);

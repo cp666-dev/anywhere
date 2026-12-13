@@ -465,3 +465,35 @@ p {
   z-index: 0;
   pointer-events: none;
 }
+#upload {
+  width: 100%;
+  background: linear-gradient(150deg, #211915, #121316 65%);
+  border: 1px dashed #80503f;
+  border-radius: 18px;
+  padding: 26px 10px;
+}
+#upload:hover,
+#upload:focus-visible {
+  border-color: var(--hot);
+}
+#upload span {
+  color: var(--hot);
+  font-size: 28px;
+}
+#upload strong {
+  font-size: 23px;
+  letter-spacing: -0.7px;
+}
+#upload small {
+  margin: 9px 0 20px;
+  letter-spacing: 0;
+  font-size: 12px;
+}
+#upload b {
+  display: inline-block;
+  background: var(--hot);
+  color: #100c0a;
+  font-size: 14px;
+  border-radius: 9px;
+  padding: 12px 20px;
+}

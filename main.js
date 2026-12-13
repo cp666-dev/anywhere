@@ -251,7 +251,7 @@ window.onresize = () => {
 window.onkeydown = (e) => {
   if ($("info").open || e.target.matches("input") || e.metaKey || e.ctrlKey)
     return;
-  if (e.code === "Space") {
+  if (ready && e.code === "Space") {
     e.preventDefault();
     $("play").click();
   }
@@ -271,9 +271,7 @@ window.onkeydown = (e) => {
 };
 async function load(file) {
   $("status").textContent = "Analysing…";
-  const data = file
-    ? await file.arrayBuffer()
-    : await (await fetch("demo.wav")).arrayBuffer();
+  const data = await file.arrayBuffer();
   const buffer = await context.decodeAudioData(data);
   if (buffer.numberOfChannels > 2)
     throw Error("Choose a mono or stereo bounce.");
@@ -281,6 +279,7 @@ async function load(file) {
     extra = await harmonics(buffer);
   ready = false;
   $("play").disabled = true;
+  if (!slot) await connect();
   await mix(buffer, extra);
   const raw = buffer.getChannelData(0);
   peaks = Array.from({ length: 2048 }, (_, i) => {
@@ -295,17 +294,31 @@ async function load(file) {
   position = 0;
   enhanced = false;
   $("boost").setAttribute("aria-pressed", false);
-  $("track").textContent = file ? file.name : "Midnight Drive";
-  $("source").textContent = file ? "SET BPM  ·  4/4" : "DEMO MIX";
+  $("track").textContent = file.name;
+  $("source").textContent = "SET BPM  ·  4/4";
   $("status").textContent = eq.prefix ? "LUNA Channel" : "Qi EQ";
+  $("upload").hidden = true;
+  $("listening").hidden = false;
+  $("importer").hidden = false;
   ready = true;
   rescan();
   $("play").disabled = false;
   await audition(selected);
 }
-$("importer").onclick = () => $("file").click();
+$("upload").onclick = $("importer").onclick = () => $("file").click();
 function importFile(file) {
-  if (file) enqueue(() => load(file));
+  if (!file) return;
+  enqueue(async () => {
+    const prompt = $("upload").querySelector("strong");
+    prompt.textContent = "Analysing your mix…";
+    $("upload").disabled = true;
+    try {
+      await load(file);
+    } finally {
+      $("upload").disabled = false;
+      prompt.textContent = "Drop your mix here";
+    }
+  });
 }
 $("file").onchange = (e) => {
   importFile(e.target.files[0]);
@@ -360,7 +373,3 @@ $("copy").onclick = async () => {
   }
 };
 choose(0);
-enqueue(async () => {
-  await connect();
-  await load();
-});

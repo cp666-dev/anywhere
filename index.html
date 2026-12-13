@@ -27,8 +27,8 @@
             <path d="M2 15Q18 17 32 32M8 7Q18 18 38 21" /></svg
           >Anywhere
         </h1>
-        <span id="status" role="status">Starting engine…</span
-        ><button id="importer">＋ &nbsp; Load mix</button
+        <span id="status" role="status">Local audio</span
+        ><button id="importer" hidden>＋ &nbsp; Load mix</button
         ><input hidden id="file" type="file" accept="audio/*" />
       </header>
       <section id="stage" aria-label="Listening devices">
@@ -49,48 +49,56 @@
           <button id="next" aria-label="Next device">›</button>
         </div>
       </section>
-      <section class="panel">
-        <div class="transport">
-          <button id="play" aria-label="Play" disabled>▶</button>
-          <div class="name">
-            <b id="track">Midnight Drive</b><small id="source">DEMO MIX</small>
+      <button id="upload">
+        <span aria-hidden="true">↑</span>
+        <strong>Drop your mix here</strong>
+        <small>Mono or stereo · WAV recommended</small>
+        <b>Choose audio file</b>
+      </button>
+      <div id="listening" hidden>
+        <section class="panel">
+          <div class="transport">
+            <button id="play" aria-label="Play" disabled>▶</button>
+            <div class="name">
+              <b id="track"></b><small id="source"></small>
+            </div>
+            <div class="tempo">
+              <input
+                id="bpm"
+                aria-label="Tempo"
+                type="number"
+                min="30"
+                max="300"
+                value="100"
+              />
+              BPM
+            </div>
+            <span id="clock">0:00 / 0:00</span>
           </div>
-          <div class="tempo">
-            <input
-              id="bpm"
-              aria-label="Tempo"
-              type="number"
-              min="30"
-              max="300"
-              value="100"
-            />
-            BPM
+          <canvas
+            id="wave"
+            role="slider"
+            tabindex="0"
+            aria-label="Playback position"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          ></canvas>
+          <div id="ruler"></div>
+        </section>
+        <section class="result">
+          <button id="flag" title="Listen on phone at the flagged bar">
+            <span id="marker">⚑</span
+            ><span
+              ><small id="caption">PHONE CHECK</small
+              ><strong id="issue">Scanning low end…</strong></span
+            >
+          </button>
+          <div class="actions">
+            <button id="boost" aria-pressed="false">Harmonics <i></i></button
+            ><button id="spark">✦ &nbsp; Fix with Spark</button>
           </div>
-          <span id="clock">0:00 / 0:19</span>
-        </div>
-        <canvas
-          id="wave"
-          role="slider"
-          tabindex="0"
-          aria-label="Playback position"
-          aria-valuemin="0"
-          aria-valuemax="100"
-        ></canvas>
-        <div id="ruler"></div>
-      </section>
-      <section class="result">
-        <button id="flag" title="Listen on phone at the flagged bar">
-          <span id="marker">⚑</span
-          ><span
-            ><small id="caption">PHONE CHECK</small
-            ><strong id="issue">Scanning low end…</strong></span
-          >
-        </button>
-        <div class="actions">
-          <button id="boost" aria-pressed="false">Harmonics <i></i></button
-          ><button id="spark">✦ &nbsp; Fix with Spark</button>
-        </div>
-      </section>
+        </section>
+      </div>
       <footer>
         <span
           >← → &nbsp; Switch devices &nbsp; · &nbsp; Space &nbsp; Play /
