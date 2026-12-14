@@ -66,9 +66,9 @@ function offerLink(link = SPARK.PARTNER_LINK, subId = SPARK.ADD_ON_ID) {
 
 /** Open the offer in the user's own browser: LUNA's openUrl on the desktop, a new tab on the web. */
 async function openOffer(luna, url) {
-  const available = await Promise.resolve(luna?.gui?.available?.()).catch(
-    () => false,
-  );
+  const available =
+    luna?.engine === "luna" &&
+    (await Promise.resolve(luna.gui?.available?.()).catch(() => false));
   if (available) {
     await luna.gui.openUrl(url);
     return "luna";
@@ -82,8 +82,51 @@ let luna,
   eq,
   tracks = [],
   ticks;
+// Universe hosts the raw Add On without the engine meta tags eject-wasm adds, so a hosted
+// page picks the web engine published beside it instead of waiting for desktop LUNA.
+const WASM_ROOT = "/apps/luna/wasm/",
+  WASM_FALLBACK = "1_0_0_17";
+function engineChoice(loc, { hasEngineMeta = false } = {}) {
+  const params = new URLSearchParams(loc.search ?? "");
+  if (params.has("port") || params.has("engine") || hasEngineMeta) return null;
+  const host = (loc.hostname ?? "").toLowerCase();
+  if (
+    !host ||
+    ["localhost", "127.0.0.1", "[::1]"].includes(host) ||
+    host.endsWith(".local")
+  )
+    return null;
+  if (loc.protocol !== "https:") return null;
+  return { engine: "wasm" };
+}
+/** The newest engine 1 the host publishes, from its latest.json; the tested one if not. */
+async function latestEngineUrl(fetchJson) {
+  try {
+    const v = (await fetchJson(WASM_ROOT + "latest.json"))?.latest?.["1"];
+    if (typeof v === "string" && /^1_\d+_\d+_\d+$/.test(v))
+      return WASM_ROOT + v + "/";
+  } catch {
+    // fall through to the tested engine
+  }
+  return WASM_ROOT + WASM_FALLBACK + "/";
+}
+async function connectEngine() {
+  const choice = engineChoice(location, {
+    hasEngineMeta: !!document.querySelector('meta[name="luna-engine"]'),
+  });
+  if (!choice) return Luna.connect();
+  const engineUrl = await latestEngineUrl(async (url) => {
+    const res = await fetch(url, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) throw Error(url + ": " + res.status);
+    return res.json();
+  });
+  return Luna.connect({ ...choice, engineUrl });
+}
 async function connect() {
-  luna = await Luna.connect();
+  luna = await connectEngine();
   session = await ownSession(luna);
   await luna.plugins.load();
   await session.master.loadStrip();

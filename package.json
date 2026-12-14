@@ -1,0 +1,8 @@
+{
+  "name": "anywhere",
+  "private": true,
+  "version": "0.5.0",
+  "scripts": {
+    "test": "node --test tests/engine.test.cjs"
+  }
+}
