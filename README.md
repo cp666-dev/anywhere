@@ -14,7 +14,7 @@ Anywhere opens its own LUNA session. Save your project before switching. It repl
 
 ## Signal path
 
-Up to six bell filters on the master use Qi EQ or the Equalizer module in LUNA Channel. Studio bypasses the insert. Mono duplicates (L + R) / 2 on both channels and persists when changing systems. It can change perceived loudness. The waveform shows the imported file and does not follow monitoring EQ. The 44.1 kHz, 16-bit listening copies use a fixed 0.65 gain multiplier for headroom. Avoid using these files as masters.
+Up to six bell filters on the master use the LUNA Channel EQ (in desktop LUNA, LUNA Channel's Equalizer module). Studio bypasses the insert. Mono duplicates (L + R) / 2 on both channels and persists when changing systems. It can change perceived loudness. The waveform shows the imported file and does not follow monitoring EQ. The 44.1 kHz, 16-bit listening copies use a fixed 0.65 gain multiplier for headroom. Avoid using these files as masters.
 
 See [profiles, listening method and UA manuals](PROFILES.md) for sources and limitations.
 

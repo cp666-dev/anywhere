@@ -11,7 +11,7 @@ Use these broad EQ perspectives to choose passages to check on real systems. The
 | Club rig | [d&b V-SUB specifications](https://www.dbaudio.com/global/en/products/series/v-series/v-sub/) give a 37–115 Hz operating range at the stated −5 dB points. A broad 65 Hz lift tests the middle of that range. Its +3.5 dB gain is a deliberate audition setting. The spec alone cannot predict a venue's balance. |
 | Studio | Master listening EQ bypassed. The imported level includes the same headroom allowance as all other profiles. |
 
-**Profile reference** in the app shows the nominal summed Web Audio bell responses before output trim. Qi EQ or LUNA Channel handles playback. Filter implementations may differ. Loudness is uncalibrated. The physical playback chain, distortion, room, stereo geometry and device limiters are outside the model.
+**Profile reference** in the app shows the nominal summed Web Audio bell responses before output trim. The LUNA Channel EQ handles playback. Filter implementations may differ. Loudness is uncalibrated. The physical playback chain, distortion, room, stereo geometry and device limiters are outside the model.
 
 ## Listening method
 
